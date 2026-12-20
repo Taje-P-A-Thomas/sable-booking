@@ -66,6 +66,10 @@ npx expo start --web
 - EAS: `npx eas-cli@latest build -p android --profile preview`, or `-p ios` with an Apple Developer account.
 - Web preview: `npx expo export -p web` (a `vercel.json` is included).
 
+## Try it on any phone
+
+Anyone can use the web version on an iPhone or Android phone, with nothing to install: open https://sable-booking.vercel.app in Safari or Chrome, then tap **Share > Add to Home Screen** (iPhone) or **Install app** (Android). It then opens full screen from its own icon, like an installed app.
+
 ## On an iPhone
 
 The app is built for iOS as well as Android (bundle id in `app.json`). There is no Mac needed for either route.
@@ -78,7 +82,10 @@ The app is built for iOS as well as Android (bundle id in `app.json`). There is 
    npm ci
    npx expo start
    ```
-3. Scan the QR code with the iPhone camera. The app opens in Expo Go and runs while the computer is on.
+3. On a physical iPhone, Expo Go only opens projects from the Expo account it is signed in to. So sign in to Expo Go with your Expo account, and run `npx expo login` with the same account on the computer before `npx expo start`.
+4. Scan the QR code with the iPhone camera. The app opens in Expo Go and runs while the computer is on.
+
+Expo Go is for the developer's own testing: it can't share the app with other people.
 
 Reminders and adding bookings to the iPhone calendar work in Expo Go.
 
