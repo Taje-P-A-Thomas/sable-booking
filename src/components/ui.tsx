@@ -1,0 +1,81 @@
+import { Ionicons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
+import type { ReactNode } from 'react';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import type { Business } from '../lib/data';
+import { colors } from '../lib/theme';
+
+export type IconName = keyof typeof Ionicons.glyphMap;
+
+export function Stars({ value, size = 12 }: { value: number; size?: number }) {
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
+      <Ionicons name="star" size={size} color={colors.gold} />
+      <Text style={{ color: colors.text, fontWeight: '700', fontSize: size + 1 }}>{value.toFixed(1)}</Text>
+    </View>
+  );
+}
+
+export function Initials({ name, color, size = 40 }: { name: string; color: string; size?: number }) {
+  const parts = name.replace('Dr. ', '').split(' ');
+  const t = (parts[0][0] + (parts[1]?.[0] || '')).toUpperCase();
+  return (
+    <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: color, alignItems: 'center', justifyContent: 'center' }}>
+      <Text style={{ color: '#fff', fontWeight: '800', fontSize: size * 0.36 }}>{t}</Text>
+    </View>
+  );
+}
+
+export function BizArt({ b, height = 120, radius = 18, iconSize = 40, style }: { b: Business; height?: number; radius?: number; iconSize?: number; style?: StyleProp<ViewStyle> }) {
+  return (
+    <LinearGradient colors={b.gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[{ height, borderRadius: radius, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }, style]}>
+      <View style={[styles.blob, { width: height * 1.4, height: height * 1.4, borderRadius: height, top: -height * 0.7, right: -height * 0.5 }]} />
+      <View style={[styles.blob, { width: height, height: height, borderRadius: height, bottom: -height * 0.55, left: -height * 0.3 }]} />
+      <Ionicons name={b.icon as IconName} size={iconSize} color="rgba(255,255,255,0.95)" />
+    </LinearGradient>
+  );
+}
+
+export function Button({ title, onPress, disabled, loading, icon, variant = 'primary', style }: { title: string; onPress: () => void; disabled?: boolean; loading?: boolean; icon?: IconName; variant?: 'primary' | 'ghost' | 'danger'; style?: StyleProp<ViewStyle> }) {
+  const bg = variant === 'primary' ? colors.accent : 'transparent';
+  const fg = variant === 'primary' ? '#fff' : variant === 'danger' ? colors.danger : colors.accent;
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={disabled || loading}
+      accessibilityRole="button"
+      style={({ pressed }) => [styles.btn, { backgroundColor: bg, borderColor: variant === 'primary' ? bg : variant === 'danger' ? '#C2413A55' : colors.border }, (disabled || loading) && { opacity: 0.45 }, pressed && { opacity: 0.85 }, style]}
+    >
+      {loading ? <ActivityIndicator color={fg} /> : icon ? <Ionicons name={icon} size={18} color={fg} /> : null}
+      <Text style={[styles.btnText, { color: fg }]}>{title}</Text>
+    </Pressable>
+  );
+}
+
+export function Section({ title, right, children }: { title: string; right?: ReactNode; children: ReactNode }) {
+  return (
+    <View style={{ marginTop: 26 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
+        <Text style={styles.section}>{title}</Text>
+        {right}
+      </View>
+      {children}
+    </View>
+  );
+}
+
+export function IconButton({ icon, onPress, label, color = colors.text, bg = colors.surface }: { icon: IconName; onPress: () => void; label: string; color?: string; bg?: string }) {
+  return (
+    <Pressable onPress={onPress} accessibilityLabel={label} hitSlop={6} style={[styles.iconBtn, { backgroundColor: bg }]}>
+      <Ionicons name={icon} size={20} color={color} />
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  blob: { position: 'absolute', backgroundColor: 'rgba(255,255,255,0.12)' },
+  btn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderRadius: 16, paddingVertical: 15, paddingHorizontal: 18, borderWidth: 1 },
+  btnText: { fontSize: 16, fontWeight: '800' },
+  section: { color: colors.text, fontSize: 19, fontWeight: '800' },
+  iconBtn: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.border },
+});

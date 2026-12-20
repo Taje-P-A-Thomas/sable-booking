@@ -1,0 +1,42 @@
+{
+  "expo": {
+    "name": "Sable",
+    "slug": "sable-booking",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "scheme": "sable",
+    "userInterfaceStyle": "light",
+    "backgroundColor": "#FAF6F1",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.tajethomas.sable",
+      "infoPlist": { "ITSAppUsesNonExemptEncryption": false }
+    },
+    "android": {
+      "package": "com.tajethomas.sable",
+      "adaptiveIcon": {
+        "backgroundColor": "#5B2A6E",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/favicon.png",
+      "output": "single",
+      "bundler": "metro",
+      "name": "Sable · salon and clinic booking concept",
+      "themeColor": "#FAF6F1"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-font",
+      ["expo-splash-screen", { "image": "./assets/splash-icon.png", "imageWidth": 160, "backgroundColor": "#FAF6F1" }],
+      ["expo-notifications", { "color": "#5B2A6E" }],
+      ["expo-calendar", { "calendarPermission": "Sable adds your appointments to your calendar when you ask it to." }]
+    ],
+    "experiments": { "typedRoutes": true }
+  }
+}

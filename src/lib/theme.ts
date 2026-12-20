@@ -1,0 +1,25 @@
+export const colors = {
+  bg: '#FAF6F1',
+  surface: '#FFFFFF',
+  surface2: '#F2ECE4',
+  border: '#E8DFD4',
+  text: '#1F1A24',
+  textDim: '#6B6272',
+  textMuted: '#A39AA8',
+  accent: '#5B2A6E',
+  accentSoft: '#EFE4F3',
+  gold: '#C9963B',
+  success: '#2E8B57',
+  danger: '#C2413A',
+  warning: '#B7791F',
+};
+
+export const shadow = {
+  shadowColor: '#3B2347',
+  shadowOpacity: 0.08,
+  shadowRadius: 16,
+  shadowOffset: { width: 0, height: 6 },
+  elevation: 3,
+};
+
+export const money = (n: number) => 'J$' + Math.round(n).toLocaleString('en-US');
