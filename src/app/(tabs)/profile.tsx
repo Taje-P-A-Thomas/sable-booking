@@ -79,7 +79,7 @@ export default function Profile() {
 
       {favs.length ? (
         <Section title="Saved places">
-          <View style={{ gap: 14 }}>{favs.map((b) => <BizCard key={b.id} b={b} />)}</View>
+          <View style={{ gap: 14 }}>{favs.map((b, i) => <BizCard index={i} key={b.id} b={b} />)}</View>
         </Section>
       ) : null}
 

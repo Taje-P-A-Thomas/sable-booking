@@ -8,6 +8,7 @@ Concept project by **Taje Thomas**. Every business, person and review is made up
 | ![Explore](docs/screenshots/01-explore.png) | ![Business](docs/screenshots/02-business.png) | ![Time](docs/screenshots/03-time.png) | ![Checkout](docs/screenshots/04-checkout.png) | ![Booked](docs/screenshots/06-booked.png) | ![Bookings](docs/screenshots/07-bookings.png) | ![Profile](docs/screenshots/10-profile.png) |
 
 ## Features
+- **Motion:** screens slide in, lists and cards ease in one after another, and buttons spring under your finger. Picking a staff member with nothing left that day jumps to their next free day.
 - **Explore**: search by service, place or area, category chips, "next up" appointment, top-rated carousel, and a live "next free slot" badge on every card
 - **Business pages**: services with durations and prices (pick several), team, reviews, opening hours, deposit and cancellation policy, favourites
 - **Real availability logic**: 15-minute start times that fit the whole visit before closing, skip closed days, avoid other customers' bookings and your own, per stylist or "Anyone"

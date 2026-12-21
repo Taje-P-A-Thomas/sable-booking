@@ -6,35 +6,38 @@ import { nextFree, relDay, timeLabel } from '../lib/slots';
 import { useBooking } from '../lib/store';
 import { colors, shadow } from '../lib/theme';
 import { BizArt, Stars } from './ui';
+import { FadeIn } from './Motion';
 
-export function BizCard({ b, wide }: { b: Business; wide?: boolean }) {
+export function BizCard({ b, wide, index = 0 }: { b: Business; wide?: boolean; index?: number }) {
   const { busyFor, favorites, toggleFavorite } = useBooking();
   const shortest = Math.min(...b.services.map((s) => s.minutes));
   const next = nextFree(b, shortest, busyFor(b.id));
   const fav = favorites.includes(b.id);
   return (
-    <Pressable onPress={() => router.push(`/business/${b.id}`)} style={({ pressed }) => [styles.card, wide ? { width: 260 } : null, pressed && { transform: [{ scale: 0.99 }] }]}>
-      <View>
-        <BizArt b={b} height={wide ? 120 : 140} radius={16} />
-        <Pressable onPress={() => toggleFavorite(b.id)} hitSlop={8} accessibilityLabel={fav ? `Remove ${b.name} from favourites` : `Save ${b.name}`} style={styles.fav}>
-          <Ionicons name={fav ? 'heart' : 'heart-outline'} size={18} color={fav ? colors.danger : colors.text} />
-        </Pressable>
-        {next ? (
-          <View style={styles.next}>
-            <Ionicons name="flash" size={12} color={colors.accent} />
-            <Text style={styles.nextText}>{relDay(next)} {timeLabel(next)}</Text>
-          </View>
-        ) : null}
-      </View>
-      <View style={{ padding: 12, gap: 4 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-          <Text style={styles.name} numberOfLines={1}>{b.name}</Text>
-          <Stars value={b.rating} />
+    <FadeIn index={index}>
+      <Pressable onPress={() => router.push(`/business/${b.id}`)} style={({ pressed }) => [styles.card, wide ? { width: 260 } : null, pressed && { transform: [{ scale: 0.99 }] }]}>
+        <View>
+          <BizArt b={b} height={wide ? 120 : 140} radius={16} />
+          <Pressable onPress={() => toggleFavorite(b.id)} hitSlop={8} accessibilityLabel={fav ? `Remove ${b.name} from favourites` : `Save ${b.name}`} style={styles.fav}>
+            <Ionicons name={fav ? 'heart' : 'heart-outline'} size={18} color={fav ? colors.danger : colors.text} />
+          </Pressable>
+          {next ? (
+            <View style={styles.next}>
+              <Ionicons name="flash" size={12} color={colors.accent} />
+              <Text style={styles.nextText}>{relDay(next)} {timeLabel(next)}</Text>
+            </View>
+          ) : null}
         </View>
-        <Text style={styles.meta} numberOfLines={1}>{b.tagline}</Text>
-        <Text style={styles.meta}>{b.area} · {b.km} km · {'$'.repeat(b.price)}<Text style={{ color: colors.textMuted }}>{'$'.repeat(3 - b.price)}</Text></Text>
-      </View>
-    </Pressable>
+        <View style={{ padding: 12, gap: 4 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+            <Text style={styles.name} numberOfLines={1}>{b.name}</Text>
+            <Stars value={b.rating} />
+          </View>
+          <Text style={styles.meta} numberOfLines={1}>{b.tagline}</Text>
+          <Text style={styles.meta}>{b.area} · {b.km} km · {'$'.repeat(b.price)}<Text style={{ color: colors.textMuted }}>{'$'.repeat(3 - b.price)}</Text></Text>
+        </View>
+      </Pressable>
+    </FadeIn>
   );
 }
 

@@ -78,7 +78,7 @@ export default function Explore() {
             <Section title="Top rated near you"><View /></Section>
           </View>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 20, gap: 14, paddingBottom: 8 }}>
-            {topRated.map((b) => <BizCard key={b.id} b={b} wide />)}
+            {topRated.map((b, i) => <BizCard index={i} key={b.id} b={b} wide />)}
           </ScrollView>
         </View>
       ) : null}
@@ -86,7 +86,7 @@ export default function Explore() {
       <View style={{ paddingHorizontal: 20 }}>
         <Section title={filtering ? `${list.length} place${list.length === 1 ? '' : 's'}` : 'All places'}>
           <View style={{ gap: 16 }}>
-            {list.map((b) => <BizCard key={b.id} b={b} />)}
+            {list.map((b, i) => <BizCard index={i} key={b.id} b={b} />)}
             {list.length === 0 ? (
               <View style={styles.empty}>
                 <Ionicons name="search-outline" size={28} color={colors.textMuted} />

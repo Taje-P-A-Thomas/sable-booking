@@ -79,7 +79,7 @@ export default function Bookings() {
       )}
 
       <View style={{ gap: 12 }}>
-        {list.map((b) => <BookingCard key={b.id} b={b} />)}
+        {list.map((b, i) => <BookingCard index={i} key={b.id} b={b} />)}
         {list.length === 0 ? (
           <View style={styles.empty}>
             <Ionicons name="calendar-clear-outline" size={30} color={colors.textMuted} />

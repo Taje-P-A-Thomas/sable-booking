@@ -32,7 +32,16 @@ export default function Book() {
     { label: 'Evening', items: slots.filter((s) => s.start.getHours() >= 17) },
   ].filter((g) => g.items.length);
 
-  const pickStaff = (id: string) => { setStaff(id); setSlot(null); };
+  const firstDayFor = (id: string, from = 0) => days.findIndex((d, i) => i >= from && freeSlots(b, d, minutes, id, mine, draft.rescheduleId).length > 0);
+  const pickStaff = (id: string) => {
+    setStaff(id); setSlot(null);
+    // jump ahead when this person has nothing left on the chosen day
+    if (!freeSlots(b, day, minutes, id, mine, draft.rescheduleId).length) {
+      const i = firstDayFor(id, dayIdx);
+      if (i >= 0) setDayIdx(i);
+    }
+  };
+  const nextOpen = firstDayFor(staff, dayIdx + 1);
   const pickDay = (i: number) => { setDayIdx(i); setSlot(null); };
   const next = () => {
     if (!slot) return;
@@ -97,7 +106,8 @@ export default function Book() {
           {closed ? (
             <View style={styles.empty}><Ionicons name="moon-outline" size={26} color={colors.textMuted} /><Text style={styles.emptyText}>{b.name} is closed on {day.toLocaleDateString(undefined, { weekday: 'long' })}s.</Text></View>
           ) : groups.length === 0 ? (
-            <View style={styles.empty}><Ionicons name="hourglass-outline" size={26} color={colors.textMuted} /><Text style={styles.emptyText}>Fully booked on this day. Try another day{staff !== 'any' ? ' or Anyone' : ''}.</Text></View>
+            <View style={styles.empty}><Ionicons name="hourglass-outline" size={26} color={colors.textMuted} /><Text style={styles.emptyText}>Fully booked on this day{staff !== 'any' ? ` for ${b.staff.find((x) => x.id === staff)?.name}` : ''}.</Text>
+              {nextOpen >= 0 && <Pressable onPress={() => pickDay(nextOpen)} style={styles.jump} accessibilityLabel="Next free day"><Text style={styles.jumpText}>Next free: {longDate(days[nextOpen])}</Text><Ionicons name="arrow-forward" size={16} color={colors.accent} /></Pressable>}</View>
           ) : (
             groups.map((g) => (
               <View key={g.label}>
@@ -130,6 +140,8 @@ export default function Book() {
 }
 
 const styles = StyleSheet.create({
+  jump: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 12, backgroundColor: colors.accentSoft, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8 },
+  jumpText: { color: colors.accent, fontWeight: '700' },
   header: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingBottom: 12 },
   headTitle: { color: colors.text, fontSize: 20, fontWeight: '800' },
   headSub: { color: colors.textDim, fontSize: 13 },
