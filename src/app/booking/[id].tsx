@@ -95,7 +95,7 @@ export default function BookingScreen() {
           </Animated.View>
         ) : null}
 
-        <View style={[styles.ticket, cancelled && { opacity: 0.7 }]}>
+        <View style={[styles.ticket, cancelled && { opacity: 0.88 }]}>
           <BizArt b={biz} height={110} radius={18} iconSize={42} />
           <View style={{ padding: 6, paddingTop: 14 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
