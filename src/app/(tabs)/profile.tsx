@@ -48,7 +48,7 @@ export default function Profile() {
               <View style={styles.row}>
                 <Ionicons name="notifications-outline" size={20} color={colors.accent} />
                 <Text style={styles.rowText}>{l.label}</Text>
-                <Switch value={settings.leads.includes(l.minutes)} onValueChange={() => toggleLead(l.minutes)} trackColor={{ true: colors.accent, false: colors.border }} thumbColor="#fff" {...({ activeThumbColor: "#fff" } as object)} />
+                <Switch accessibilityLabel={`Remind me ${l.label}`} value={settings.leads.includes(l.minutes)} onValueChange={() => toggleLead(l.minutes)} trackColor={{ true: colors.accent, false: colors.border }} thumbColor="#fff" {...({ activeThumbColor: "#fff" } as object)} />
               </View>
             </View>
           ))}
@@ -56,7 +56,7 @@ export default function Profile() {
           <View style={styles.row}>
             <Ionicons name="calendar-outline" size={20} color={colors.accent} />
             <Text style={styles.rowText}>Add new bookings to my calendar</Text>
-            <Switch value={settings.autoCalendar} onValueChange={(v) => updateSettings({ autoCalendar: v })} trackColor={{ true: colors.accent, false: colors.border }} thumbColor="#fff" {...({ activeThumbColor: "#fff" } as object)} />
+            <Switch accessibilityLabel="Add bookings to my calendar" value={settings.autoCalendar} onValueChange={(v) => updateSettings({ autoCalendar: v })} trackColor={{ true: colors.accent, false: colors.border }} thumbColor="#fff" {...({ activeThumbColor: "#fff" } as object)} />
           </View>
         </View>
         <Text style={styles.footnote}>{supported ? 'Reminders are local notifications on this phone, so they work offline.' : 'Reminders and calendar sync run in the phone app. The web preview downloads a calendar file instead.'}</Text>

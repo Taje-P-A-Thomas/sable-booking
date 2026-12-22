@@ -13,7 +13,7 @@ function Gate() {
   const { ready, toast } = useBooking();
   useEffect(() => { if (ready) SplashScreen.hideAsync().catch(() => {}); }, [ready]);
   if (!ready) {
-    return <View style={{ flex: 1, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center' }}><ActivityIndicator color={colors.accent} /></View>;
+    return <View style={{ flex: 1, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center' }}><ActivityIndicator accessibilityLabel="Loading" color={colors.accent} /></View>;
   }
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>

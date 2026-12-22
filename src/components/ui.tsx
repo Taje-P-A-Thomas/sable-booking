@@ -46,7 +46,7 @@ export function Button({ title, onPress, disabled, loading, icon, variant = 'pri
       accessibilityRole="button"
       style={({ pressed }) => [styles.btn, { backgroundColor: bg, borderColor: variant === 'primary' ? bg : variant === 'danger' ? '#C2413A55' : colors.border }, (disabled || loading) && { opacity: 0.45 }, pressed && { opacity: 0.85 }, style]}
     >
-      {loading ? <ActivityIndicator color={fg} /> : icon ? <Ionicons name={icon} size={18} color={fg} /> : null}
+      {loading ? <ActivityIndicator color={fg} accessibilityLabel="Working" /> : icon ? <Ionicons name={icon} size={18} color={fg} /> : null}
       <Text style={[styles.btnText, { color: fg }]}>{title}</Text>
     </Pressable>
   );

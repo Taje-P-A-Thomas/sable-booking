@@ -40,6 +40,7 @@ export default function Explore() {
         <View style={styles.search}>
           <Ionicons name="search" size={18} color={colors.textMuted} />
           <TextInput
+            accessibilityLabel="Search for a service or place"
             value={q}
             onChangeText={setQ}
             placeholder="Silk press, fade, massage, dentist…"
@@ -47,7 +48,7 @@ export default function Explore() {
             style={[styles.searchInput, Platform.OS === 'web' && ({ outlineStyle: 'none' } as object)]}
             returnKeyType="search"
           />
-          {q ? <Pressable onPress={() => setQ('')} hitSlop={8} accessibilityLabel="Clear search"><Ionicons name="close-circle" size={18} color={colors.textMuted} /></Pressable> : null}
+          {q ? <Pressable style={{ minWidth: 32, minHeight: 32, alignItems: 'center', justifyContent: 'center' }} onPress={() => setQ('')} hitSlop={8} accessibilityLabel="Clear search"><Ionicons name="close-circle" size={18} color={colors.textMuted} /></Pressable> : null}
         </View>
       </View>
 

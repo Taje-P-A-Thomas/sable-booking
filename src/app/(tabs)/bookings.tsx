@@ -40,9 +40,9 @@ export default function Bookings() {
 
       <View style={styles.cal}>
         <View style={styles.calHead}>
-          <Pressable onPress={() => shift(-1)} hitSlop={10} accessibilityLabel="Previous month"><Ionicons name="chevron-back" size={20} color={colors.text} /></Pressable>
+          <Pressable style={{ minWidth: 32, minHeight: 32, alignItems: 'center', justifyContent: 'center' }} onPress={() => shift(-1)} hitSlop={10} accessibilityLabel="Previous month"><Ionicons name="chevron-back" size={20} color={colors.text} /></Pressable>
           <Text style={styles.month}>{month.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}</Text>
-          <Pressable onPress={() => shift(1)} hitSlop={10} accessibilityLabel="Next month"><Ionicons name="chevron-forward" size={20} color={colors.text} /></Pressable>
+          <Pressable style={{ minWidth: 32, minHeight: 32, alignItems: 'center', justifyContent: 'center' }} onPress={() => shift(1)} hitSlop={10} accessibilityLabel="Next month"><Ionicons name="chevron-forward" size={20} color={colors.text} /></Pressable>
         </View>
         <View style={styles.week}>{WD.map((w, i) => <Text key={i} style={styles.wd}>{w}</Text>)}</View>
         <View style={styles.cells}>

@@ -5,11 +5,11 @@ export const colors = {
   border: '#E8DFD4',
   text: '#1F1A24',
   textDim: '#6B6272',
-  textMuted: '#A39AA8',
+  textMuted: '#6E6773',
   accent: '#5B2A6E',
   accentSoft: '#EFE4F3',
   gold: '#C9963B',
-  success: '#2E8B57',
+  success: '#297C4E',
   danger: '#C2413A',
   warning: '#B7791F',
 };
