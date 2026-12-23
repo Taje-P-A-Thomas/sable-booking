@@ -1,7 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { PlaceMap } from '../../components/PlaceMap';
+import { directionsUrl, placePosition } from '../../lib/places';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BizArt, Button, IconButton, Initials, Section, Stars } from '../../components/ui';
 import { byId } from '../../lib/data';
@@ -21,6 +23,7 @@ export default function BusinessScreen() {
   const [picked, setPicked] = useState<string[]>([]);
 
   if (!b) return <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}><Text>Place not found</Text></View>;
+  const pos = placePosition(b.area, b.id);
 
   const fav = favorites.includes(b.id);
   const open = isOpenNow(b);
@@ -89,6 +92,14 @@ export default function BusinessScreen() {
             </ScrollView>
           </Section>
 
+          <Section title="Location">
+            <PlaceMap pos={pos} label={b.name} color={colors.accent} />
+            <Pressable accessibilityRole="button" onPress={() => Linking.openURL(directionsUrl(b.name, b.address, pos))} style={styles.dirBtn}>
+              <Ionicons name="navigate-outline" size={16} color={colors.accent} />
+              <Text style={styles.dirText}>Directions to {b.address}</Text>
+            </Pressable>
+          </Section>
+
           <Section title="Reviews" right={<Stars value={b.rating} size={14} />}>
             <View style={{ gap: 10 }}>
               {b.reviews.map((r, i) => (
@@ -118,6 +129,8 @@ export default function BusinessScreen() {
 }
 
 const styles = StyleSheet.create({
+  dirBtn: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 10, paddingVertical: 12, paddingHorizontal: 14, borderRadius: 12, backgroundColor: colors.accentSoft, minHeight: 44 },
+  dirText: { color: colors.accent, fontWeight: '700', fontSize: 14, flexShrink: 1 },
   topBar: { position: 'absolute', left: 16, right: 16, flexDirection: 'row', justifyContent: 'space-between' },
   body: { marginTop: -28, backgroundColor: colors.bg, borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingHorizontal: 20, paddingTop: 22 },
   name: { color: colors.text, fontSize: 28, fontFamily: fonts.serif, fontWeight: '800' },
