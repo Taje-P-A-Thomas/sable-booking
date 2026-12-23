@@ -8,7 +8,7 @@ import { byId } from '../lib/data';
 import { goBack } from '../lib/nav';
 import { addDays, dayKey, duration, freeSlots, longDate, startOfDay, timeLabel, type Slot } from '../lib/slots';
 import { servicesOf, totals, useBooking } from '../lib/store';
-import { colors, money } from '../lib/theme';
+import { colors, money, fonts } from '../lib/theme';
 
 export default function Book() {
   const insets = useSafeAreaInsets();
@@ -143,7 +143,7 @@ const styles = StyleSheet.create({
   jump: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 12, backgroundColor: colors.accentSoft, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8 },
   jumpText: { color: colors.accent, fontWeight: '700' },
   header: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingBottom: 12 },
-  headTitle: { color: colors.text, fontSize: 20, fontWeight: '800' },
+  headTitle: { color: colors.text, fontSize: 20, fontFamily: fonts.serif, fontWeight: '800' },
   headSub: { color: colors.textDim, fontSize: 13 },
   summary: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.accentSoft, borderRadius: 14, padding: 12 },
   summaryText: { flex: 1, color: colors.accent, fontWeight: '700' },
@@ -157,7 +157,7 @@ const styles = StyleSheet.create({
   day: { width: 60, alignItems: 'center', paddingVertical: 12, borderRadius: 18, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, gap: 4 },
   dayOn: { backgroundColor: colors.accent, borderColor: colors.accent },
   dayName: { color: colors.textDim, fontSize: 12, fontWeight: '700' },
-  dayNum: { color: colors.text, fontSize: 20, fontWeight: '800' },
+  dayNum: { color: colors.text, fontSize: 20, fontFamily: fonts.serif, fontWeight: '800' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   slot: { width: '31.5%', alignItems: 'center', paddingVertical: 12, borderRadius: 14, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
   slotOn: { backgroundColor: colors.accent, borderColor: colors.accent },

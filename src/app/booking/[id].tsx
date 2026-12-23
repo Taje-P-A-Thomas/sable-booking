@@ -9,7 +9,7 @@ import { goBack } from '../../lib/nav';
 import { leadLabel, supported as remindersSupported } from '../../lib/reminders';
 import { duration, longDate, timeLabel } from '../../lib/slots';
 import { isPast, servicesOf, useBooking } from '../../lib/store';
-import { colors, money, shadow } from '../../lib/theme';
+import { colors, money, shadow, fonts } from '../../lib/theme';
 
 export default function BookingScreen() {
   const { id, fresh } = useLocalSearchParams<{ id: string; fresh?: string }>();
@@ -163,16 +163,16 @@ export default function BookingScreen() {
 
 const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingBottom: 8 },
-  headTitle: { color: colors.text, fontSize: 20, fontWeight: '800' },
+  headTitle: { color: colors.text, fontSize: 20, fontFamily: fonts.serif, fontWeight: '800' },
   success: { alignItems: 'center', marginBottom: 18, marginTop: 4 },
   successIcon: { width: 66, height: 66, borderRadius: 33, backgroundColor: colors.success, alignItems: 'center', justifyContent: 'center', marginBottom: 10 },
-  successTitle: { color: colors.text, fontSize: 24, fontWeight: '800' },
+  successTitle: { color: colors.text, fontSize: 24, fontFamily: fonts.serif, fontWeight: '800' },
   successSub: { color: colors.textDim, fontSize: 14, textAlign: 'center', marginTop: 4, lineHeight: 20, paddingHorizontal: 10 },
   ticket: { backgroundColor: colors.surface, borderRadius: 24, padding: 10, ...shadow },
   biz: { flex: 1, color: colors.text, fontSize: 18, fontWeight: '800' },
   status: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 10 },
   statusText: { fontSize: 12, fontWeight: '800' },
-  when: { color: colors.text, fontSize: 22, fontWeight: '800', marginTop: 10 },
+  when: { color: colors.text, fontSize: 22, fontFamily: fonts.serif, fontWeight: '800', marginTop: 10 },
   time: { color: colors.textDim, fontSize: 15, marginTop: 2 },
   perf: { flexDirection: 'row', justifyContent: 'space-between', marginVertical: 16 },
   perfDot: { width: 8, height: 2, borderRadius: 1, backgroundColor: colors.border },

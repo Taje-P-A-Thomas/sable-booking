@@ -7,7 +7,7 @@ import { BookingCard } from '../../components/BookingCard';
 import { Button } from '../../components/ui';
 import { dayKey, sameDay } from '../../lib/slots';
 import { isPast, useBooking } from '../../lib/store';
-import { colors, shadow } from '../../lib/theme';
+import { colors, shadow, fonts } from '../../lib/theme';
 
 const WD = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 
@@ -93,7 +93,7 @@ export default function Bookings() {
 }
 
 const styles = StyleSheet.create({
-  title: { color: colors.text, fontSize: 30, fontWeight: '800', marginBottom: 16 },
+  title: { color: colors.text, fontSize: 30, fontFamily: fonts.serif, fontWeight: '800', marginBottom: 16 },
   cal: { backgroundColor: colors.surface, borderRadius: 22, padding: 14, ...shadow },
   calHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 6, marginBottom: 10 },
   month: { color: colors.text, fontSize: 16, fontWeight: '800' },

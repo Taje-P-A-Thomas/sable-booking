@@ -8,7 +8,7 @@ import { byId } from '../../lib/data';
 import { goBack } from '../../lib/nav';
 import { duration, isOpenNow } from '../../lib/slots';
 import { totals, useBooking } from '../../lib/store';
-import { colors, money, shadow } from '../../lib/theme';
+import { colors, money, shadow, fonts } from '../../lib/theme';
 
 const DAY = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const hour = (h: number) => (h === 12 ? '12 PM' : h > 12 ? `${h - 12} PM` : `${h} AM`);
@@ -120,7 +120,7 @@ export default function BusinessScreen() {
 const styles = StyleSheet.create({
   topBar: { position: 'absolute', left: 16, right: 16, flexDirection: 'row', justifyContent: 'space-between' },
   body: { marginTop: -28, backgroundColor: colors.bg, borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingHorizontal: 20, paddingTop: 22 },
-  name: { color: colors.text, fontSize: 28, fontWeight: '800' },
+  name: { color: colors.text, fontSize: 28, fontFamily: fonts.serif, fontWeight: '800' },
   tagline: { color: colors.textDim, fontSize: 15, marginTop: 4 },
   facts: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 12, marginBottom: 8 },
   fact: { color: colors.textDim, fontSize: 14 },

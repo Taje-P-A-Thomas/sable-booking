@@ -9,7 +9,7 @@ import { goBack } from '../lib/nav';
 import { leadLabel } from '../lib/reminders';
 import { duration, longDate, timeLabel } from '../lib/slots';
 import { servicesOf, totals, useBooking, type PayMethod } from '../lib/store';
-import { colors, money, shadow } from '../lib/theme';
+import { colors, money, shadow, fonts } from '../lib/theme';
 
 const METHODS: { id: PayMethod; label: string; sub: string; icon: keyof typeof Ionicons.glyphMap }[] = [
   { id: 'visa', label: 'Visa •••• 4242', sub: 'Demo card', icon: 'card' },
@@ -159,7 +159,7 @@ function Row({ icon, text }: { icon: keyof typeof Ionicons.glyphMap; text: strin
 
 const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingBottom: 8 },
-  headTitle: { color: colors.text, fontSize: 20, fontWeight: '800' },
+  headTitle: { color: colors.text, fontSize: 20, fontFamily: fonts.serif, fontWeight: '800' },
   card: { backgroundColor: colors.surface, borderRadius: 22, padding: 16, ...shadow },
   biz: { color: colors.text, fontWeight: '800', fontSize: 16 },
   sub: { color: colors.textDim, fontSize: 13 },
@@ -183,6 +183,6 @@ const styles = StyleSheet.create({
   bottom: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: colors.surface, paddingHorizontal: 20, paddingTop: 14, borderTopWidth: 1, borderTopColor: colors.border, gap: 6 },
   dueRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
   dueLabel: { color: colors.textDim, fontSize: 14, fontWeight: '600' },
-  dueValue: { color: colors.text, fontSize: 22, fontWeight: '800' },
+  dueValue: { color: colors.text, fontSize: 22, fontFamily: fonts.serif, fontWeight: '800' },
   later: { color: colors.textMuted, fontSize: 12, textAlign: 'right', marginTop: -4, marginBottom: 4 },
 });

@@ -6,7 +6,7 @@ import { Initials, Section } from '../../components/ui';
 import { businesses } from '../../lib/data';
 import { ensurePermission, LEADS, supported } from '../../lib/reminders';
 import { isPast, useBooking } from '../../lib/store';
-import { colors, money, shadow } from '../../lib/theme';
+import { colors, money, shadow, fonts } from '../../lib/theme';
 
 export default function Profile() {
   const insets = useSafeAreaInsets();
@@ -102,11 +102,11 @@ function Stat({ value, label }: { value: string; label: string }) {
 
 const styles = StyleSheet.create({
   me: { flexDirection: 'row', alignItems: 'center', gap: 14 },
-  name: { color: colors.text, fontSize: 24, fontWeight: '800' },
+  name: { color: colors.text, fontSize: 24, fontFamily: fonts.serif, fontWeight: '800' },
   sub: { color: colors.textDim, fontSize: 13 },
   stats: { flexDirection: 'row', gap: 10, marginTop: 18 },
   stat: { flex: 1, backgroundColor: colors.surface, borderRadius: 18, padding: 14, ...shadow },
-  statValue: { color: colors.text, fontSize: 20, fontWeight: '800' },
+  statValue: { color: colors.text, fontSize: 20, fontFamily: fonts.serif, fontWeight: '800' },
   group: { backgroundColor: colors.surface, borderRadius: 18, ...shadow },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14 },
   rowText: { flex: 1, color: colors.text, fontSize: 15, fontWeight: '600' },

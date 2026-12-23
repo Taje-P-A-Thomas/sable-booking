@@ -7,7 +7,8 @@ import { BookingCard } from '../../components/BookingCard';
 import { Section, type IconName } from '../../components/ui';
 import { businesses, categories, type CategoryId } from '../../lib/data';
 import { isPast, useBooking } from '../../lib/store';
-import { colors } from '../../lib/theme';
+import { colors, fonts } from '../../lib/theme';
+import { Image as RNImage } from 'react-native';
 
 export default function Explore() {
   const insets = useSafeAreaInsets();
@@ -34,7 +35,10 @@ export default function Explore() {
   return (
     <ScrollView style={{ flex: 1, backgroundColor: colors.bg }} contentContainerStyle={{ paddingTop: insets.top + 14, paddingBottom: 120 }} keyboardShouldPersistTaps="handled">
       <View style={{ paddingHorizontal: 20 }}>
-        <Text style={styles.hello}>{greet}, {settings.name}</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 6 }}>
+          <RNImage source={require('../../../assets/logo.png')} style={{ width: 30, height: 30, borderRadius: 9 }} accessibilityLabel="Sable logo" />
+          <Text style={styles.hello}>{greet}, {settings.name}</Text>
+        </View>
         <Text style={styles.title}>Book your next{'\n'}appointment</Text>
 
         <View style={styles.search}>
@@ -103,7 +107,7 @@ export default function Explore() {
 
 const styles = StyleSheet.create({
   hello: { color: colors.textDim, fontSize: 15, fontWeight: '600' },
-  title: { color: colors.text, fontSize: 32, fontWeight: '800', marginTop: 4, lineHeight: 38 },
+  title: { color: colors.text, fontSize: 32, fontFamily: fonts.serif, fontWeight: '800', marginTop: 4, lineHeight: 38 },
   search: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.surface, borderRadius: 16, paddingHorizontal: 14, marginTop: 18, borderWidth: 1, borderColor: colors.border },
   searchInput: { flex: 1, color: colors.text, fontSize: 15, paddingVertical: 14 },
   cat: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, paddingVertical: 9, borderRadius: 20, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
