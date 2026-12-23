@@ -8,6 +8,7 @@ Concept project by **Taje Thomas**. Every business, person and review is made up
 | ![Explore](docs/screenshots/01-explore.png) | ![Business](docs/screenshots/02-business.png) | ![Time](docs/screenshots/03-time.png) | ![Checkout](docs/screenshots/04-checkout.png) | ![Booked](docs/screenshots/06-booked.png) | ![Bookings](docs/screenshots/07-bookings.png) | ![Profile](docs/screenshots/10-profile.png) |
 
 ## Features
+- **Maps:** every place shows its spot on a free OpenStreetMap map, with a Directions button that opens Google Maps; price levels ($ to $$$) shown per place.
 - **Design:** Editorial style with serif headings and a new arch logo. New app icon, splash screen and web icon to match (Dec 2026).
 - **Motion:** screens slide in, lists and cards ease in one after another, and buttons spring under your finger. Picking a staff member with nothing left that day jumps to their next free day.
 - **Accessibility:** every text colour meets WCAG AA contrast, every input, switch and photo has a label a screen reader can read, tap targets are at least 32 points, and no text is smaller than 11 points. Checked with axe-core on every screen of the test flow.
