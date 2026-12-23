@@ -34,7 +34,7 @@ export function BizCard({ b, wide, index = 0 }: { b: Business; wide?: boolean; i
             <Stars value={b.rating} />
           </View>
           <Text style={styles.meta} numberOfLines={1}>{b.tagline}</Text>
-          <Text style={styles.meta}>{b.area} · {b.km} km · {'$'.repeat(b.price)}<Text style={{ color: colors.textMuted }}>{'$'.repeat(3 - b.price)}</Text></Text>
+          <Text style={styles.meta}>{b.area} · {b.km} km · <Text accessibilityLabel={['', 'Budget prices', 'Mid-range prices', 'Premium prices'][b.price]} style={{ color: colors.text, fontWeight: '700' }}>{'$'.repeat(b.price)}</Text></Text>
         </View>
       </Pressable>
     </FadeIn>
