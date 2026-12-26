@@ -18,15 +18,26 @@ export default function Profile() {
   const toggleLead = async (m: number) => {
     const on = settings.leads.includes(m);
     if (!on && supported) await ensurePermission();
-    updateSettings({ leads: on ? settings.leads.filter((x) => x !== m) : [...settings.leads, m].sort((a, b) => b - a) });
+    updateSettings({
+      leads: on ? settings.leads.filter((x) => x !== m) : [...settings.leads, m].sort((a, b) => b - a),
+    });
   };
   const askReset = () => {
-    if (Platform.OS === 'web') { if (window.confirm('Reset the demo bookings and settings?')) reset(); return; }
-    Alert.alert('Reset demo?', 'Bookings and settings go back to the sample data.', [{ text: 'Cancel', style: 'cancel' }, { text: 'Reset', style: 'destructive', onPress: () => reset() }]);
+    if (Platform.OS === 'web') {
+      if (window.confirm('Reset the demo bookings and settings?')) reset();
+      return;
+    }
+    Alert.alert('Reset demo?', 'Bookings and settings go back to the sample data.', [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Reset', style: 'destructive', onPress: () => reset() },
+    ]);
   };
 
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: colors.bg }} contentContainerStyle={{ paddingTop: insets.top + 14, paddingHorizontal: 20, paddingBottom: 120 }}>
+    <ScrollView
+      style={{ flex: 1, backgroundColor: colors.bg }}
+      contentContainerStyle={{ paddingTop: insets.top + 14, paddingHorizontal: 20, paddingBottom: 120 }}
+    >
       <View style={styles.me}>
         <Initials name={settings.name + ' Morgan'} color={colors.accent} size={60} />
         <View style={{ flex: 1 }}>
@@ -48,7 +59,14 @@ export default function Profile() {
               <View style={styles.row}>
                 <Ionicons name="notifications-outline" size={20} color={colors.accent} />
                 <Text style={styles.rowText}>{l.label}</Text>
-                <Switch accessibilityLabel={`Remind me ${l.label}`} value={settings.leads.includes(l.minutes)} onValueChange={() => toggleLead(l.minutes)} trackColor={{ true: colors.accent, false: colors.border }} thumbColor="#fff" {...({ activeThumbColor: "#fff" } as object)} />
+                <Switch
+                  accessibilityLabel={`Remind me ${l.label}`}
+                  value={settings.leads.includes(l.minutes)}
+                  onValueChange={() => toggleLead(l.minutes)}
+                  trackColor={{ true: colors.accent, false: colors.border }}
+                  thumbColor="#fff"
+                  {...({ activeThumbColor: '#fff' } as object)}
+                />
               </View>
             </View>
           ))}
@@ -56,30 +74,53 @@ export default function Profile() {
           <View style={styles.row}>
             <Ionicons name="calendar-outline" size={20} color={colors.accent} />
             <Text style={styles.rowText}>Add new bookings to my calendar</Text>
-            <Switch accessibilityLabel="Add bookings to my calendar" value={settings.autoCalendar} onValueChange={(v) => updateSettings({ autoCalendar: v })} trackColor={{ true: colors.accent, false: colors.border }} thumbColor="#fff" {...({ activeThumbColor: "#fff" } as object)} />
+            <Switch
+              accessibilityLabel="Add bookings to my calendar"
+              value={settings.autoCalendar}
+              onValueChange={(v) => updateSettings({ autoCalendar: v })}
+              trackColor={{ true: colors.accent, false: colors.border }}
+              thumbColor="#fff"
+              {...({ activeThumbColor: '#fff' } as object)}
+            />
           </View>
         </View>
-        <Text style={styles.footnote}>{supported ? 'Reminders are local notifications on this phone, so they work offline.' : 'Reminders and calendar sync run in the phone app. The web preview downloads a calendar file instead.'}</Text>
+        <Text style={styles.footnote}>
+          {supported
+            ? 'Reminders are local notifications on this phone, so they work offline.'
+            : 'Reminders and calendar sync run in the phone app. The web preview downloads a calendar file instead.'}
+        </Text>
       </Section>
 
       <Section title="Payment methods">
         <View style={styles.group}>
-          {[{ icon: 'card' as const, t: 'Visa •••• 4242', s: 'Demo card · default' }, { icon: 'card-outline' as const, t: 'Mastercard •••• 5454', s: 'Demo card' }].map((c, i) => (
+          {[
+            { icon: 'card' as const, t: 'Visa •••• 4242', s: 'Demo card · default' },
+            { icon: 'card-outline' as const, t: 'Mastercard •••• 5454', s: 'Demo card' },
+          ].map((c, i) => (
             <View key={c.t}>
               {i ? <View style={styles.sep} /> : null}
               <View style={styles.row}>
                 <Ionicons name={c.icon} size={20} color={colors.accent} />
-                <View style={{ flex: 1 }}><Text style={styles.rowTitle}>{c.t}</Text><Text style={styles.sub}>{c.s}</Text></View>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.rowTitle}>{c.t}</Text>
+                  <Text style={styles.sub}>{c.s}</Text>
+                </View>
               </View>
             </View>
           ))}
         </View>
-        <Text style={styles.footnote}>Sable is a concept app. Checkout is simulated and never asks for real card details.</Text>
+        <Text style={styles.footnote}>
+          Sable is a concept app. Checkout is simulated and never asks for real card details.
+        </Text>
       </Section>
 
       {favs.length ? (
         <Section title="Saved places">
-          <View style={{ gap: 14 }}>{favs.map((b, i) => <BizCard index={i} key={b.id} b={b} />)}</View>
+          <View style={{ gap: 14 }}>
+            {favs.map((b, i) => (
+              <BizCard index={i} key={b.id} b={b} />
+            ))}
+          </View>
         </Section>
       ) : null}
 
@@ -94,7 +135,9 @@ export default function Profile() {
 function Stat({ value, label }: { value: string; label: string }) {
   return (
     <View style={styles.stat}>
-      <Text style={styles.statValue} numberOfLines={1} adjustsFontSizeToFit>{value}</Text>
+      <Text style={styles.statValue} numberOfLines={1} adjustsFontSizeToFit>
+        {value}
+      </Text>
       <Text style={styles.sub}>{label}</Text>
     </View>
   );
@@ -113,5 +156,15 @@ const styles = StyleSheet.create({
   rowTitle: { color: colors.text, fontSize: 15, fontWeight: '700' },
   sep: { height: 1, backgroundColor: colors.border, marginLeft: 46 },
   footnote: { color: colors.textMuted, fontSize: 12, marginTop: 8, lineHeight: 17 },
-  reset: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 30, padding: 14, borderRadius: 14, borderWidth: 1, borderColor: '#C2413A40' },
+  reset: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    marginTop: 30,
+    padding: 14,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: '#C2413A40',
+  },
 });

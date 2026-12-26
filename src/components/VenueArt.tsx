@@ -9,7 +9,13 @@ export function VenueArt({ b }: { b: Business }) {
   const [c1, c2] = b.gradient;
   const id = `g-${b.id}`;
   return (
-    <Svg width="100%" height="100%" viewBox="0 0 320 160" preserveAspectRatio="xMidYMid slice" accessibilityLabel={`Illustration of ${b.name}`}>
+    <Svg
+      width="100%"
+      height="100%"
+      viewBox="0 0 320 160"
+      preserveAspectRatio="xMidYMid slice"
+      accessibilityLabel={`Illustration of ${b.name}`}
+    >
       <Defs>
         <LinearGradient id={id} x1="0" y1="0" x2="1" y2="1">
           <Stop offset="0" stopColor={c1} />
@@ -25,7 +31,11 @@ export function VenueArt({ b }: { b: Business }) {
       <Line x1="18" y1="48" x2="88" y2="48" stroke="#fff" strokeOpacity={0.25} strokeWidth={2} />
       {/* plant */}
       <Rect x="276" y="96" width="22" height="22" rx="3" fill="#fff" opacity={0.85} />
-      <Path d="M287 96 C 280 80, 270 76, 268 66 C 280 70, 286 80, 287 96 Z M287 96 C 292 78, 300 72, 306 64 C 306 78, 296 88, 287 96 Z M287 96 C 286 82, 288 70, 287 58 C 292 70, 292 84, 287 96 Z" fill="#14532D" opacity={0.75} />
+      <Path
+        d="M287 96 C 280 80, 270 76, 268 66 C 280 70, 286 80, 287 96 Z M287 96 C 292 78, 300 72, 306 64 C 306 78, 296 88, 287 96 Z M287 96 C 286 82, 288 70, 287 58 C 292 70, 292 84, 287 96 Z"
+        fill="#14532D"
+        opacity={0.75}
+      />
       <G>{scene(b.category)}</G>
     </Svg>
   );
@@ -56,7 +66,10 @@ function scene(cat: Business['category']) {
         <G>
           {/* barber pole */}
           <Rect x="110" y="24" width="18" height="70" rx="9" fill={W} />
-          <Path d="M110 34 L128 46 L128 54 L110 42 Z M110 54 L128 66 L128 74 L110 62 Z M110 74 L128 86 L128 92 L110 82 Z" fill="#DC2626" />
+          <Path
+            d="M110 34 L128 46 L128 54 L110 42 Z M110 54 L128 66 L128 74 L110 62 Z M110 74 L128 86 L128 92 L110 82 Z"
+            fill="#DC2626"
+          />
           <Path d="M110 44 L128 56 L128 60 L110 48 Z M110 64 L128 76 L128 80 L110 68 Z" fill="#2563EB" />
           {/* chair */}
           <Rect x="168" y="62" width="40" height="34" rx="10" fill="#7F1D1D" />
@@ -131,7 +144,9 @@ function scene(cat: Business['category']) {
           <Path d="M240 92 C 252 86, 266 86, 276 94" stroke={W} strokeWidth={2} fill="none" opacity={0.7} />
           {/* spine chart */}
           <Rect x="150" y="18" width="40" height="50" rx="4" fill={W} opacity={0.9} />
-          {[0, 1, 2, 3, 4, 5].map((i) => <Rect key={i} x={164} y={24 + i * 7} width={12} height={5} rx={2} fill="#1D4E89" opacity={0.8} />)}
+          {[0, 1, 2, 3, 4, 5].map((i) => (
+            <Rect key={i} x={164} y={24 + i * 7} width={12} height={5} rx={2} fill="#1D4E89" opacity={0.8} />
+          ))}
         </G>
       );
     case 'dental':
@@ -147,7 +162,10 @@ function scene(cat: Business['category']) {
           <Rect x="180" y="104" width="10" height="12" fill={W} opacity={0.85} />
           <Ellipse cx="185" cy="118" rx="26" ry="3" fill={W} opacity={0.7} />
           {/* tooth sign */}
-          <Path d="M250 52 C 250 40, 264 38, 268 44 C 272 38, 286 40, 286 52 C 286 64, 280 82, 276 82 C 272 82, 272 68, 268 68 C 264 68, 264 82, 260 82 C 256 82, 250 64, 250 52 Z" fill={W} />
+          <Path
+            d="M250 52 C 250 40, 264 38, 268 44 C 272 38, 286 40, 286 52 C 286 64, 280 82, 276 82 C 272 82, 272 68, 268 68 C 264 68, 264 82, 260 82 C 256 82, 250 64, 250 52 Z"
+            fill={W}
+          />
         </G>
       );
   }

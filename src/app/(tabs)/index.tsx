@@ -22,9 +22,15 @@ export default function Explore() {
 
   const list = useMemo(() => {
     const needle = q.trim().toLowerCase();
-    return businesses.filter((b) =>
-      (!cat || b.category === cat) &&
-      (!needle || b.name.toLowerCase().includes(needle) || b.tagline.toLowerCase().includes(needle) || b.area.toLowerCase().includes(needle) || b.services.some((s) => s.name.toLowerCase().includes(needle))));
+    return businesses.filter(
+      (b) =>
+        (!cat || b.category === cat) &&
+        (!needle ||
+          b.name.toLowerCase().includes(needle) ||
+          b.tagline.toLowerCase().includes(needle) ||
+          b.area.toLowerCase().includes(needle) ||
+          b.services.some((s) => s.name.toLowerCase().includes(needle))),
+    );
   }, [q, cat]);
 
   const hour = new Date().getHours();
@@ -33,11 +39,21 @@ export default function Explore() {
   const filtering = !!q.trim() || !!cat;
 
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: colors.bg }} contentContainerStyle={{ paddingTop: insets.top + 14, paddingBottom: 120 }} keyboardShouldPersistTaps="handled">
+    <ScrollView
+      style={{ flex: 1, backgroundColor: colors.bg }}
+      contentContainerStyle={{ paddingTop: insets.top + 14, paddingBottom: 120 }}
+      keyboardShouldPersistTaps="handled"
+    >
       <View style={{ paddingHorizontal: 20 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 6 }}>
-          <RNImage source={require('../../../assets/logo.png')} style={{ width: 30, height: 30, borderRadius: 9 }} accessibilityLabel="Sable logo" />
-          <Text style={styles.hello}>{greet}, {settings.name}</Text>
+          <RNImage
+            source={require('../../../assets/logo.png')}
+            style={{ width: 30, height: 30, borderRadius: 9 }}
+            accessibilityLabel="Sable logo"
+          />
+          <Text style={styles.hello}>
+            {greet}, {settings.name}
+          </Text>
         </View>
         <Text style={styles.title}>Book your next{'\n'}appointment</Text>
 
@@ -52,15 +68,32 @@ export default function Explore() {
             style={[styles.searchInput, Platform.OS === 'web' && ({ outlineStyle: 'none' } as object)]}
             returnKeyType="search"
           />
-          {q ? <Pressable style={{ minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }} onPress={() => setQ('')} hitSlop={8} accessibilityLabel="Clear search"><Ionicons name="close-circle" size={18} color={colors.textMuted} /></Pressable> : null}
+          {q ? (
+            <Pressable
+              style={{ minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }}
+              onPress={() => setQ('')}
+              hitSlop={8}
+              accessibilityLabel="Clear search"
+            >
+              <Ionicons name="close-circle" size={18} color={colors.textMuted} />
+            </Pressable>
+          ) : null}
         </View>
       </View>
 
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 20, gap: 10, paddingVertical: 18 }}>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={{ paddingHorizontal: 20, gap: 10, paddingVertical: 18 }}
+      >
         {categories.map((c) => {
           const on = cat === c.id;
           return (
-            <Pressable key={c.id} onPress={() => setCat(on ? null : c.id)} style={[styles.cat, on && { backgroundColor: colors.accent, borderColor: colors.accent }]}>
+            <Pressable
+              key={c.id}
+              onPress={() => setCat(on ? null : c.id)}
+              style={[styles.cat, on && { backgroundColor: colors.accent, borderColor: colors.accent }]}
+            >
               <Ionicons name={c.icon as IconName} size={16} color={on ? '#fff' : colors.accent} />
               <Text style={[styles.catText, on && { color: '#fff' }]}>{c.name}</Text>
             </Pressable>
@@ -80,10 +113,18 @@ export default function Explore() {
       {!filtering ? (
         <View style={{ marginTop: 8 }}>
           <View style={{ paddingHorizontal: 20 }}>
-            <Section title="Top rated near you"><View /></Section>
+            <Section title="Top rated near you">
+              <View />
+            </Section>
           </View>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 20, gap: 14, paddingBottom: 8 }}>
-            {topRated.map((b, i) => <BizCard index={i} key={b.id} b={b} wide />)}
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={{ paddingHorizontal: 20, gap: 14, paddingBottom: 8 }}
+          >
+            {topRated.map((b, i) => (
+              <BizCard index={i} key={b.id} b={b} wide />
+            ))}
           </ScrollView>
         </View>
       ) : null}
@@ -91,11 +132,15 @@ export default function Explore() {
       <View style={{ paddingHorizontal: 20 }}>
         <Section title={filtering ? `${list.length} place${list.length === 1 ? '' : 's'}` : 'All places'}>
           <View style={{ gap: 16 }}>
-            {list.map((b, i) => <BizCard index={i} key={b.id} b={b} />)}
+            {list.map((b, i) => (
+              <BizCard index={i} key={b.id} b={b} />
+            ))}
             {list.length === 0 ? (
               <View style={styles.empty}>
                 <Ionicons name="search-outline" size={28} color={colors.textMuted} />
-                <Text style={styles.emptyText}>Nothing matches “{q}”. Try a service like “nails” or an area like “Liguanea”.</Text>
+                <Text style={styles.emptyText}>
+                  Nothing matches “{q}”. Try a service like “nails” or an area like “Liguanea”.
+                </Text>
               </View>
             ) : null}
           </View>
@@ -108,11 +153,38 @@ export default function Explore() {
 const styles = StyleSheet.create({
   hello: { color: colors.textDim, fontSize: 15, fontWeight: '600' },
   title: { color: colors.text, fontSize: 32, fontFamily: fonts.serif, fontWeight: '800', marginTop: 4, lineHeight: 38 },
-  search: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.surface, borderRadius: 16, paddingHorizontal: 14, marginTop: 18, borderWidth: 1, borderColor: colors.border },
+  search: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    backgroundColor: colors.surface,
+    borderRadius: 16,
+    paddingHorizontal: 14,
+    marginTop: 18,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
   searchInput: { flex: 1, color: colors.text, fontSize: 15, paddingVertical: 14 },
-  cat: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, paddingVertical: 9, borderRadius: 20, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
+  cat: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 14,
+    paddingVertical: 9,
+    borderRadius: 20,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
   catText: { color: colors.text, fontWeight: '700', fontSize: 14 },
-  label: { color: colors.textDim, fontSize: 13, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.6, marginBottom: 10 },
+  label: {
+    color: colors.textDim,
+    fontSize: 13,
+    fontWeight: '700',
+    textTransform: 'uppercase',
+    letterSpacing: 0.6,
+    marginBottom: 10,
+  },
   empty: { alignItems: 'center', gap: 10, padding: 30 },
   emptyText: { color: colors.textDim, textAlign: 'center', lineHeight: 20 },
 });

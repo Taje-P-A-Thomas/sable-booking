@@ -53,8 +53,14 @@ export default function BookingScreen() {
     const msg = freeCancel
       ? `Cancel ${biz.name} on ${longDate(start)}?${bk.paid ? ` Your ${money(bk.paid)} comes back in full.` : ''}`
       : `It's less than ${biz.freeCancelHours} hours before, so ${bk.paid ? `the ${money(bk.paid)} you paid isn't refunded` : 'the place may note a late cancellation'}.`;
-    if (Platform.OS === 'web') { if (window.confirm(msg)) doCancel(); return; }
-    Alert.alert('Cancel booking?', msg, [{ text: 'Keep it', style: 'cancel' }, { text: 'Cancel booking', style: 'destructive', onPress: doCancel }]);
+    if (Platform.OS === 'web') {
+      if (window.confirm(msg)) doCancel();
+      return;
+    }
+    Alert.alert('Cancel booking?', msg, [
+      { text: 'Keep it', style: 'cancel' },
+      { text: 'Cancel booking', style: 'destructive', onPress: doCancel },
+    ]);
   };
   const reschedule = () => {
     setDraft({ businessId: biz.id, serviceIds: bk.serviceIds, staffId: bk.staffId, rescheduleId: bk.id });
@@ -68,11 +74,19 @@ export default function BookingScreen() {
     setWorking(true);
     const r = await addCalendar(bk.id).catch(() => null);
     setWorking(false);
-    say(r === 'downloaded' ? 'Calendar file downloaded' : r ? 'Added to your calendar' : 'Calendar access was not allowed');
+    say(
+      r === 'downloaded'
+        ? 'Calendar file downloaded'
+        : r
+          ? 'Added to your calendar'
+          : 'Calendar access was not allowed',
+    );
   };
   const directions = () => {
     const q = encodeURIComponent(biz.address + ', Kingston, Jamaica');
-    Linking.openURL(Platform.OS === 'ios' ? `http://maps.apple.com/?q=${q}` : `https://www.google.com/maps/search/?api=1&query=${q}`).catch(() => {});
+    Linking.openURL(
+      Platform.OS === 'ios' ? `http://maps.apple.com/?q=${q}` : `https://www.google.com/maps/search/?api=1&query=${q}`,
+    ).catch(() => {});
   };
 
   const banner = fresh === 'new' ? "You're booked" : fresh === 'moved' ? 'Moved to the new time' : null;
@@ -80,17 +94,27 @@ export default function BookingScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
       <View style={[styles.header, { paddingTop: insets.top + 8 }]}>
-        <IconButton icon={fresh ? 'close' : 'chevron-back'} label={fresh ? 'Done' : 'Back'} onPress={() => (fresh ? router.replace('/bookings') : goBack())} />
+        <IconButton
+          icon={fresh ? 'close' : 'chevron-back'}
+          label={fresh ? 'Done' : 'Back'}
+          onPress={() => (fresh ? router.replace('/bookings') : goBack())}
+        />
         <Text style={styles.headTitle}>Booking</Text>
       </View>
       <ScrollView contentContainerStyle={{ padding: 20, paddingTop: 6, paddingBottom: 60 }}>
         {banner && !cancelled ? (
           <Animated.View style={[styles.success, { transform: [{ scale: pop }], opacity: pop }]}>
-            <View style={styles.successIcon}><Ionicons name="checkmark" size={34} color="#fff" /></View>
+            <View style={styles.successIcon}>
+              <Ionicons name="checkmark" size={34} color="#fff" />
+            </View>
             <Text style={styles.successTitle}>{banner}</Text>
             <Text style={styles.successSub}>
               {bk.paid && fresh === 'new' ? `${money(bk.paid)} paid with your demo card. ` : ''}
-              {remindersSupported && settings.leads.length ? `We'll remind you ${settings.leads.map(leadLabel).join(' and ')}.` : remindersSupported ? '' : 'Reminders work in the phone app.'}
+              {remindersSupported && settings.leads.length
+                ? `We'll remind you ${settings.leads.map(leadLabel).join(' and ')}.`
+                : remindersSupported
+                  ? ''
+                  : 'Reminders work in the phone app.'}
             </Text>
           </Animated.View>
         ) : null}
@@ -99,16 +123,34 @@ export default function BookingScreen() {
           <BizArt b={biz} height={110} radius={18} iconSize={42} />
           <View style={{ padding: 6, paddingTop: 14 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-              <Text style={styles.biz} numberOfLines={1}>{biz.name}</Text>
-              <View style={[styles.status, { backgroundColor: cancelled ? '#C2413A18' : past ? colors.surface2 : '#2E8B5718' }]}>
-                <Text style={[styles.statusText, { color: cancelled ? colors.danger : past ? colors.textDim : colors.success }]}>{cancelled ? 'Cancelled' : past ? 'Completed' : 'Confirmed'}</Text>
+              <Text style={styles.biz} numberOfLines={1}>
+                {biz.name}
+              </Text>
+              <View
+                style={[
+                  styles.status,
+                  { backgroundColor: cancelled ? '#C2413A18' : past ? colors.surface2 : '#2E8B5718' },
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.statusText,
+                    { color: cancelled ? colors.danger : past ? colors.textDim : colors.success },
+                  ]}
+                >
+                  {cancelled ? 'Cancelled' : past ? 'Completed' : 'Confirmed'}
+                </Text>
               </View>
             </View>
             <Text style={styles.when}>{longDate(start)}</Text>
-            <Text style={styles.time}>{timeLabel(start)} to {timeLabel(end)} · {duration(bk.minutes)}</Text>
+            <Text style={styles.time}>
+              {timeLabel(start)} to {timeLabel(end)} · {duration(bk.minutes)}
+            </Text>
 
             <View style={styles.perf}>
-              {Array.from({ length: 18 }).map((_, i) => <View key={i} style={styles.perfDot} />)}
+              {Array.from({ length: 18 }).map((_, i) => (
+                <View key={i} style={styles.perfDot} />
+              ))}
             </View>
 
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
@@ -125,12 +167,34 @@ export default function BookingScreen() {
 
             <View style={{ marginTop: 16, gap: 6 }}>
               {servicesOf(biz, bk.serviceIds).map((s) => (
-                <View key={s.id} style={styles.line}><Text style={styles.lineText}>{s.name}</Text><Text style={styles.lineText}>{money(s.price)}</Text></View>
+                <View key={s.id} style={styles.line}>
+                  <Text style={styles.lineText}>{s.name}</Text>
+                  <Text style={styles.lineText}>{money(s.price)}</Text>
+                </View>
               ))}
-              <View style={styles.line}><Text style={styles.lineBold}>Total</Text><Text style={styles.lineBold}>{money(bk.total)}</Text></View>
-              <View style={styles.line}><Text style={styles.lineText}>Paid{bk.method !== 'venue' ? ` (${bk.method === 'visa' ? 'Visa 4242' : 'Mastercard 5454'}, demo)` : ''}</Text><Text style={styles.lineText}>{money(bk.paid)}</Text></View>
-              {cancelled && bk.refunded ? <View style={styles.line}><Text style={[styles.lineText, { color: colors.success }]}>Refunded</Text><Text style={[styles.lineText, { color: colors.success }]}>{money(bk.refunded)}</Text></View> : null}
-              {active && owed > 0 ? <View style={styles.line}><Text style={styles.lineText}>Due at the venue</Text><Text style={styles.lineText}>{money(owed)}</Text></View> : null}
+              <View style={styles.line}>
+                <Text style={styles.lineBold}>Total</Text>
+                <Text style={styles.lineBold}>{money(bk.total)}</Text>
+              </View>
+              <View style={styles.line}>
+                <Text style={styles.lineText}>
+                  Paid
+                  {bk.method !== 'venue' ? ` (${bk.method === 'visa' ? 'Visa 4242' : 'Mastercard 5454'}, demo)` : ''}
+                </Text>
+                <Text style={styles.lineText}>{money(bk.paid)}</Text>
+              </View>
+              {cancelled && bk.refunded ? (
+                <View style={styles.line}>
+                  <Text style={[styles.lineText, { color: colors.success }]}>Refunded</Text>
+                  <Text style={[styles.lineText, { color: colors.success }]}>{money(bk.refunded)}</Text>
+                </View>
+              ) : null}
+              {active && owed > 0 ? (
+                <View style={styles.line}>
+                  <Text style={styles.lineText}>Due at the venue</Text>
+                  <Text style={styles.lineText}>{money(owed)}</Text>
+                </View>
+              ) : null}
             </View>
           </View>
         </View>
@@ -138,18 +202,42 @@ export default function BookingScreen() {
         <View style={styles.place}>
           <Ionicons name="location" size={18} color={colors.accent} />
           <Text style={[styles.lineText, { flex: 1 }]}>{biz.address}</Text>
-          <Button title="Directions" variant="ghost" onPress={directions} style={{ paddingVertical: 8, paddingHorizontal: 12 }} />
+          <Button
+            title="Directions"
+            variant="ghost"
+            onPress={directions}
+            style={{ paddingVertical: 8, paddingHorizontal: 12 }}
+          />
         </View>
 
         {active ? (
           <View style={{ gap: 10, marginTop: 18 }}>
-            <Button title={bk.calendarId ? 'In your calendar' : Platform.OS === 'web' ? 'Download calendar file' : 'Add to calendar'} icon={bk.calendarId ? 'checkmark-circle' : 'calendar-outline'} variant="ghost" onPress={calendar} disabled={!!bk.calendarId && Platform.OS !== 'web'} loading={working} />
+            <Button
+              title={
+                bk.calendarId
+                  ? 'In your calendar'
+                  : Platform.OS === 'web'
+                    ? 'Download calendar file'
+                    : 'Add to calendar'
+              }
+              icon={bk.calendarId ? 'checkmark-circle' : 'calendar-outline'}
+              variant="ghost"
+              onPress={calendar}
+              disabled={!!bk.calendarId && Platform.OS !== 'web'}
+              loading={working}
+            />
             <Button title="Reschedule" icon="swap-horizontal" variant="ghost" onPress={reschedule} />
             <Button title="Cancel booking" icon="close-circle-outline" variant="danger" onPress={askCancel} />
             <Text style={styles.policy}>
-              {freeCancel ? `Free cancellation until ${longDate(new Date(start.getTime() - biz.freeCancelHours * 3600000))}, ${timeLabel(new Date(start.getTime() - biz.freeCancelHours * 3600000))}.` : `Inside the ${biz.freeCancelHours}-hour window, so a cancellation isn't refunded.`}
+              {freeCancel
+                ? `Free cancellation until ${longDate(new Date(start.getTime() - biz.freeCancelHours * 3600000))}, ${timeLabel(new Date(start.getTime() - biz.freeCancelHours * 3600000))}.`
+                : `Inside the ${biz.freeCancelHours}-hour window, so a cancellation isn't refunded.`}
             </Text>
-            {remindersSupported && bk.reminderIds.length ? <Text style={styles.policy}>{bk.reminderIds.length} reminder{bk.reminderIds.length > 1 ? 's' : ''} set on this phone.</Text> : null}
+            {remindersSupported && bk.reminderIds.length ? (
+              <Text style={styles.policy}>
+                {bk.reminderIds.length} reminder{bk.reminderIds.length > 1 ? 's' : ''} set on this phone.
+              </Text>
+            ) : null}
           </View>
         ) : (
           <View style={{ marginTop: 18 }}>
@@ -165,9 +253,24 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingBottom: 8 },
   headTitle: { color: colors.text, fontSize: 20, fontFamily: fonts.serif, fontWeight: '800' },
   success: { alignItems: 'center', marginBottom: 18, marginTop: 4 },
-  successIcon: { width: 66, height: 66, borderRadius: 33, backgroundColor: colors.success, alignItems: 'center', justifyContent: 'center', marginBottom: 10 },
+  successIcon: {
+    width: 66,
+    height: 66,
+    borderRadius: 33,
+    backgroundColor: colors.success,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 10,
+  },
   successTitle: { color: colors.text, fontSize: 24, fontFamily: fonts.serif, fontWeight: '800' },
-  successSub: { color: colors.textDim, fontSize: 14, textAlign: 'center', marginTop: 4, lineHeight: 20, paddingHorizontal: 10 },
+  successSub: {
+    color: colors.textDim,
+    fontSize: 14,
+    textAlign: 'center',
+    marginTop: 4,
+    lineHeight: 20,
+    paddingHorizontal: 10,
+  },
   ticket: { backgroundColor: colors.surface, borderRadius: 24, padding: 10, ...shadow },
   biz: { flex: 1, color: colors.text, fontSize: 18, fontWeight: '800' },
   status: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 10 },
@@ -182,6 +285,17 @@ const styles = StyleSheet.create({
   line: { flexDirection: 'row', justifyContent: 'space-between' },
   lineText: { color: colors.textDim, fontSize: 14 },
   lineBold: { color: colors.text, fontSize: 15, fontWeight: '800' },
-  place: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.surface, borderRadius: 16, padding: 10, paddingLeft: 14, marginTop: 14, borderWidth: 1, borderColor: colors.border },
+  place: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    backgroundColor: colors.surface,
+    borderRadius: 16,
+    padding: 10,
+    paddingLeft: 14,
+    marginTop: 14,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
   policy: { color: colors.textMuted, fontSize: 12, textAlign: 'center', lineHeight: 17 },
 });

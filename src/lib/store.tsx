@@ -24,7 +24,14 @@ export type Booking = {
   createdAt: number;
   refunded?: number;
 };
-export type Draft = { businessId: string; serviceIds: string[]; staffId: string | 'any'; start?: string; slotStaff?: string[]; rescheduleId?: string };
+export type Draft = {
+  businessId: string;
+  serviceIds: string[];
+  staffId: string | 'any';
+  start?: string;
+  slotStaff?: string[];
+  rescheduleId?: string;
+};
 type Settings = { name: string; leads: number[]; autoCalendar: boolean };
 type Saved = { bookings: Booking[]; settings: Settings; favorites: string[] };
 
@@ -32,21 +39,68 @@ const KEY = 'sable:v1';
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const refCode = () => 'SB-' + Math.random().toString(36).slice(2, 6).toUpperCase();
 
-export const servicesOf = (b: Business, ids: string[]) => ids.map((id) => b.services.find((s) => s.id === id)).filter(Boolean) as Service[];
+export const servicesOf = (b: Business, ids: string[]) =>
+  ids.map((id) => b.services.find((s) => s.id === id)).filter(Boolean) as Service[];
 export const totals = (b: Business, ids: string[]) => {
   const s = servicesOf(b, ids);
   return { minutes: s.reduce((a, x) => a + x.minutes, 0), price: s.reduce((a, x) => a + x.price, 0) };
 };
 
 function seed(): Saved {
-  const at = (days: number, h: number, m = 0) => { const d = addDays(new Date(), days); d.setHours(h, m, 0, 0); return d.toISOString(); };
+  const at = (days: number, h: number, m = 0) => {
+    const d = addDays(new Date(), days);
+    d.setHours(h, m, 0, 0);
+    return d.toISOString();
+  };
   return {
     settings: { name: 'Alex', leads: [1440, 120], autoCalendar: false },
     favorites: ['halcyon', 'driftwood'],
     bookings: [
-      { id: 'b-seed1', ref: 'SB-7Q2M', businessId: 'fade', serviceIds: ['fade', 'beard'], staffId: 'dre', start: at(3, 11, 30), minutes: 60, total: 3000, paid: 0, method: 'venue', status: 'upcoming', reminderIds: [], createdAt: Date.now() - 86400000 },
-      { id: 'b-seed2', ref: 'SB-K81D', businessId: 'driftwood', serviceIds: ['swed'], staffId: 'grace', start: at(-12, 15), minutes: 60, total: 9500, paid: 9500, method: 'visa', status: 'upcoming', reminderIds: [], createdAt: Date.now() - 20 * 86400000 },
-      { id: 'b-seed3', ref: 'SB-3HHV', businessId: 'halcyon', serviceIds: ['silk'], staffId: 'nia', start: at(-30, 10), minutes: 90, total: 6500, paid: 1625, method: 'mc', status: 'upcoming', reminderIds: [], createdAt: Date.now() - 40 * 86400000 },
+      {
+        id: 'b-seed1',
+        ref: 'SB-7Q2M',
+        businessId: 'fade',
+        serviceIds: ['fade', 'beard'],
+        staffId: 'dre',
+        start: at(3, 11, 30),
+        minutes: 60,
+        total: 3000,
+        paid: 0,
+        method: 'venue',
+        status: 'upcoming',
+        reminderIds: [],
+        createdAt: Date.now() - 86400000,
+      },
+      {
+        id: 'b-seed2',
+        ref: 'SB-K81D',
+        businessId: 'driftwood',
+        serviceIds: ['swed'],
+        staffId: 'grace',
+        start: at(-12, 15),
+        minutes: 60,
+        total: 9500,
+        paid: 9500,
+        method: 'visa',
+        status: 'upcoming',
+        reminderIds: [],
+        createdAt: Date.now() - 20 * 86400000,
+      },
+      {
+        id: 'b-seed3',
+        ref: 'SB-3HHV',
+        businessId: 'halcyon',
+        serviceIds: ['silk'],
+        staffId: 'nia',
+        start: at(-30, 10),
+        minutes: 90,
+        total: 6500,
+        paid: 1625,
+        method: 'mc',
+        status: 'upcoming',
+        reminderIds: [],
+        createdAt: Date.now() - 40 * 86400000,
+      },
     ],
   };
 }
@@ -82,11 +136,19 @@ export function BookingProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     AsyncStorage.getItem(KEY).then((raw) => {
-      if (raw) { try { setSaved(JSON.parse(raw)); } catch { /* keep seed */ } }
+      if (raw) {
+        try {
+          setSaved(JSON.parse(raw));
+        } catch {
+          /* keep seed */
+        }
+      }
       setReady(true);
     });
   }, []);
-  useEffect(() => { if (ready) AsyncStorage.setItem(KEY, JSON.stringify(saved)).catch(() => {}); }, [saved, ready]);
+  useEffect(() => {
+    if (ready) AsyncStorage.setItem(KEY, JSON.stringify(saved)).catch(() => {});
+  }, [saved, ready]);
 
   const say = useCallback((t: string) => {
     setToast(t);
@@ -94,38 +156,92 @@ export function BookingProvider({ children }: { children: ReactNode }) {
     toastTimer.current = setTimeout(() => setToast(''), 2800);
   }, []);
 
-  const busyFor = useCallback((businessId: string) =>
-    ref.current.bookings
-      .filter((b) => b.businessId === businessId && b.status === 'upcoming')
-      .map((b) => ({ id: b.id, staffId: b.staffId, start: new Date(b.start).getTime(), end: new Date(b.start).getTime() + b.minutes * 60000 })), []);
+  const busyFor = useCallback(
+    (businessId: string) =>
+      ref.current.bookings
+        .filter((b) => b.businessId === businessId && b.status === 'upcoming')
+        .map((b) => ({
+          id: b.id,
+          staffId: b.staffId,
+          start: new Date(b.start).getTime(),
+          end: new Date(b.start).getTime() + b.minutes * 60000,
+        })),
+    [],
+  );
 
-  const confirm = useCallback(async (method: PayMethod, payFull: boolean) => {
-    const d = draft;
-    if (!d?.start) throw new Error('Pick a time first');
-    const biz = byId(d.businessId)!;
-    const { minutes, price } = totals(biz, d.serviceIds);
-    const staffId = d.staffId === 'any' ? (d.slotStaff?.[0] || biz.staff[0].id) : d.staffId;
-    const start = new Date(d.start);
-    const old = d.rescheduleId ? ref.current.bookings.find((b) => b.id === d.rescheduleId) : undefined;
-    const due = method === 'venue' ? 0 : payFull ? price : Math.round((price * biz.depositPct) / 100);
-    const staffName = biz.staff.find((s) => s.id === staffId)?.name || '';
-    const names = servicesOf(biz, d.serviceIds).map((s) => s.name).join(' + ');
+  const confirm = useCallback(
+    async (method: PayMethod, payFull: boolean) => {
+      const d = draft;
+      if (!d?.start) throw new Error('Pick a time first');
+      const biz = byId(d.businessId)!;
+      const { minutes, price } = totals(biz, d.serviceIds);
+      const staffId = d.staffId === 'any' ? d.slotStaff?.[0] || biz.staff[0].id : d.staffId;
+      const start = new Date(d.start);
+      const old = d.rescheduleId ? ref.current.bookings.find((b) => b.id === d.rescheduleId) : undefined;
+      const due = method === 'venue' ? 0 : payFull ? price : Math.round((price * biz.depositPct) / 100);
+      const staffName = biz.staff.find((s) => s.id === staffId)?.name || '';
+      const names = servicesOf(biz, d.serviceIds)
+        .map((s) => s.name)
+        .join(' + ');
 
-    if (old) { await cancelReminders(old.reminderIds); await removeFromCalendar(old.calendarId); }
-    const reminderIds = await scheduleReminders({ start, title: `${biz.name} at ${timeLabel(start)}`, body: `${names} with ${staffName}`, leads: ref.current.settings.leads });
+      if (old) {
+        await cancelReminders(old.reminderIds);
+        await removeFromCalendar(old.calendarId);
+      }
+      const reminderIds = await scheduleReminders({
+        start,
+        title: `${biz.name} at ${timeLabel(start)}`,
+        body: `${names} with ${staffName}`,
+        leads: ref.current.settings.leads,
+      });
 
-    const booking: Booking = old
-      ? { ...old, serviceIds: d.serviceIds, staffId, start: start.toISOString(), minutes, total: price, reminderIds, calendarId: undefined }
-      : { id: 'b-' + uid(), ref: refCode(), businessId: biz.id, serviceIds: d.serviceIds, staffId, start: start.toISOString(), minutes, total: price, paid: due, method, status: 'upcoming', reminderIds, createdAt: Date.now() };
+      const booking: Booking = old
+        ? {
+            ...old,
+            serviceIds: d.serviceIds,
+            staffId,
+            start: start.toISOString(),
+            minutes,
+            total: price,
+            reminderIds,
+            calendarId: undefined,
+          }
+        : {
+            id: 'b-' + uid(),
+            ref: refCode(),
+            businessId: biz.id,
+            serviceIds: d.serviceIds,
+            staffId,
+            start: start.toISOString(),
+            minutes,
+            total: price,
+            paid: due,
+            method,
+            status: 'upcoming',
+            reminderIds,
+            createdAt: Date.now(),
+          };
 
-    if (ref.current.settings.autoCalendar) {
-      booking.calendarId = (await addToCalendar({ title: `${names} · ${biz.name}`, start, end: new Date(start.getTime() + minutes * 60000), location: biz.address, notes: `With ${staffName}. Ref ${booking.ref}.` }).catch(() => null)) || undefined;
-    }
-    setSaved((cur) => ({ ...cur, bookings: old ? cur.bookings.map((b) => (b.id === old.id ? booking : b)) : [booking, ...cur.bookings] }));
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-    setDraft(null);
-    return booking;
-  }, [draft]);
+      if (ref.current.settings.autoCalendar) {
+        booking.calendarId =
+          (await addToCalendar({
+            title: `${names} · ${biz.name}`,
+            start,
+            end: new Date(start.getTime() + minutes * 60000),
+            location: biz.address,
+            notes: `With ${staffName}. Ref ${booking.ref}.`,
+          }).catch(() => null)) || undefined;
+      }
+      setSaved((cur) => ({
+        ...cur,
+        bookings: old ? cur.bookings.map((b) => (b.id === old.id ? booking : b)) : [booking, ...cur.bookings],
+      }));
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+      setDraft(null);
+      return booking;
+    },
+    [draft],
+  );
 
   const cancel = useCallback(async (id: string) => {
     const b = ref.current.bookings.find((x) => x.id === id);
@@ -135,7 +251,12 @@ export function BookingProvider({ children }: { children: ReactNode }) {
     const refund = hoursLeft >= biz.freeCancelHours ? b.paid : 0;
     await cancelReminders(b.reminderIds);
     await removeFromCalendar(b.calendarId);
-    setSaved((cur) => ({ ...cur, bookings: cur.bookings.map((x) => (x.id === id ? { ...x, status: 'cancelled', reminderIds: [], calendarId: undefined, refunded: refund } : x)) }));
+    setSaved((cur) => ({
+      ...cur,
+      bookings: cur.bookings.map((x) =>
+        x.id === id ? { ...x, status: 'cancelled', reminderIds: [], calendarId: undefined, refunded: refund } : x,
+      ),
+    }));
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});
     return { refund };
   }, []);
@@ -145,19 +266,37 @@ export function BookingProvider({ children }: { children: ReactNode }) {
     if (!b) return null;
     const biz = byId(b.businessId)!;
     const start = new Date(b.start);
-    const names = servicesOf(biz, b.serviceIds).map((s) => s.name).join(' + ');
+    const names = servicesOf(biz, b.serviceIds)
+      .map((s) => s.name)
+      .join(' + ');
     const staffName = biz.staff.find((s) => s.id === b.staffId)?.name || '';
-    const calId = await addToCalendar({ title: `${names} · ${biz.name}`, start, end: new Date(start.getTime() + b.minutes * 60000), location: biz.address, notes: `With ${staffName}. Ref ${b.ref}.` });
-    if (calId) setSaved((cur) => ({ ...cur, bookings: cur.bookings.map((x) => (x.id === id ? { ...x, calendarId: calId } : x)) }));
+    const calId = await addToCalendar({
+      title: `${names} · ${biz.name}`,
+      start,
+      end: new Date(start.getTime() + b.minutes * 60000),
+      location: biz.address,
+      notes: `With ${staffName}. Ref ${b.ref}.`,
+    });
+    if (calId)
+      setSaved((cur) => ({
+        ...cur,
+        bookings: cur.bookings.map((x) => (x.id === id ? { ...x, calendarId: calId } : x)),
+      }));
     return calId;
   }, []);
 
   const toggleFavorite = useCallback((id: string) => {
     Haptics.selectionAsync().catch(() => {});
-    setSaved((cur) => ({ ...cur, favorites: cur.favorites.includes(id) ? cur.favorites.filter((f) => f !== id) : [...cur.favorites, id] }));
+    setSaved((cur) => ({
+      ...cur,
+      favorites: cur.favorites.includes(id) ? cur.favorites.filter((f) => f !== id) : [...cur.favorites, id],
+    }));
   }, []);
 
-  const updateSettings = useCallback((s: Partial<Settings>) => setSaved((cur) => ({ ...cur, settings: { ...cur.settings, ...s } })), []);
+  const updateSettings = useCallback(
+    (s: Partial<Settings>) => setSaved((cur) => ({ ...cur, settings: { ...cur.settings, ...s } })),
+    [],
+  );
 
   const reset = useCallback(async () => {
     await Promise.all(ref.current.bookings.map((b) => cancelReminders(b.reminderIds)));
@@ -166,10 +305,26 @@ export function BookingProvider({ children }: { children: ReactNode }) {
     say('Demo data reset');
   }, [say]);
 
-  const value = useMemo<Store>(() => ({
-    ready, bookings: saved.bookings, settings: saved.settings, favorites: saved.favorites, draft, toast,
-    setDraft, busyFor, confirm, cancel, addCalendar, toggleFavorite, updateSettings, reset, say,
-  }), [ready, saved, draft, toast, busyFor, confirm, cancel, addCalendar, toggleFavorite, updateSettings, reset, say]);
+  const value = useMemo<Store>(
+    () => ({
+      ready,
+      bookings: saved.bookings,
+      settings: saved.settings,
+      favorites: saved.favorites,
+      draft,
+      toast,
+      setDraft,
+      busyFor,
+      confirm,
+      cancel,
+      addCalendar,
+      toggleFavorite,
+      updateSettings,
+      reset,
+      say,
+    }),
+    [ready, saved, draft, toast, busyFor, confirm, cancel, addCalendar, toggleFavorite, updateSettings, reset, say],
+  );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

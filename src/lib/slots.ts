@@ -2,13 +2,24 @@ import type { Business } from './data';
 
 export const pad = (n: number) => String(n).padStart(2, '0');
 export const dayKey = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-export const addDays = (d: Date, n: number) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
-export const startOfDay = (d: Date) => { const x = new Date(d); x.setHours(0, 0, 0, 0); return x; };
+export const addDays = (d: Date, n: number) => {
+  const x = new Date(d);
+  x.setDate(x.getDate() + n);
+  return x;
+};
+export const startOfDay = (d: Date) => {
+  const x = new Date(d);
+  x.setHours(0, 0, 0, 0);
+  return x;
+};
 export const sameDay = (a: Date, b: Date) => dayKey(a) === dayKey(b);
 export const timeLabel = (d: Date) => d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
-export const dateLabel = (d: Date) => d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
-export const longDate = (d: Date) => d.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
-export const duration = (m: number) => (m < 60 ? `${m} min` : m % 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m / 60} h`);
+export const dateLabel = (d: Date) =>
+  d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+export const longDate = (d: Date) =>
+  d.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
+export const duration = (m: number) =>
+  m < 60 ? `${m} min` : m % 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m / 60} h`;
 
 /** Small deterministic hash so the "already booked by other customers" slots stay put between renders. */
 function hash(s: string) {
@@ -29,7 +40,8 @@ function othersBusy(b: Business, day: Date): Busy[] {
       const r = hash(`${b.id}|${s.id}|${key}|${t}`);
       if (r < 0.32) {
         const len = r < 0.12 ? 90 : r < 0.22 ? 60 : 30;
-        const start = new Date(day); start.setHours(0, t, 0, 0);
+        const start = new Date(day);
+        start.setHours(0, t, 0, 0);
         out.push({ staffId: s.id, start: start.getTime(), end: start.getTime() + len * 60000 });
         t += len;
       } else t += 30;
@@ -44,14 +56,22 @@ export type Slot = { start: Date; staffIds: string[] };
  * Free start times on `day` for a visit of `minutes`, every 15 minutes, for one staff member or anyone.
  * `mine` are the user's own bookings (they block the staff member too). `ignoreId` lets a reschedule ignore itself.
  */
-export function freeSlots(b: Business, day: Date, minutes: number, staffId: string | 'any', mine: (Busy & { id: string })[], ignoreId?: string): Slot[] {
+export function freeSlots(
+  b: Business,
+  day: Date,
+  minutes: number,
+  staffId: string | 'any',
+  mine: (Busy & { id: string })[],
+  ignoreId?: string,
+): Slot[] {
   if (b.closedDays.includes(day.getDay())) return [];
   const busy = [...othersBusy(b, day), ...mine.filter((m) => m.id !== ignoreId)];
   const staff = staffId === 'any' ? b.staff.map((s) => s.id) : [staffId];
   const now = Date.now() + 30 * 60000; // leave half an hour to get there
   const out: Slot[] = [];
   for (let t = b.open * 60; t + minutes <= b.close * 60; t += 15) {
-    const start = new Date(day); start.setHours(0, t, 0, 0);
+    const start = new Date(day);
+    start.setHours(0, t, 0, 0);
     const s = start.getTime();
     if (s < now) continue;
     const e = s + minutes * 60000;

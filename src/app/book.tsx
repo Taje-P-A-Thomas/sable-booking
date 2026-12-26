@@ -17,7 +17,13 @@ export default function Book() {
   const resched = draft?.rescheduleId ? bookings.find((x) => x.id === draft.rescheduleId) : undefined;
   const days = useMemo(() => Array.from({ length: 21 }, (_, i) => addDays(startOfDay(new Date()), i)), []);
   const [staff, setStaff] = useState<string>(draft?.staffId || 'any');
-  const firstOpen = b ? days.findIndex((d) => freeSlots(b, d, totals(b, draft!.serviceIds).minutes, draft!.staffId, busyFor(b.id), draft!.rescheduleId).length > 0) : 0;
+  const firstOpen = b
+    ? days.findIndex(
+        (d) =>
+          freeSlots(b, d, totals(b, draft!.serviceIds).minutes, draft!.staffId, busyFor(b.id), draft!.rescheduleId)
+            .length > 0,
+      )
+    : 0;
   const [dayIdx, setDayIdx] = useState(Math.max(0, firstOpen));
   const [slot, setSlot] = useState<Slot | null>(null);
 
@@ -32,9 +38,11 @@ export default function Book() {
     { label: 'Evening', items: slots.filter((s) => s.start.getHours() >= 17) },
   ].filter((g) => g.items.length);
 
-  const firstDayFor = (id: string, from = 0) => days.findIndex((d, i) => i >= from && freeSlots(b, d, minutes, id, mine, draft.rescheduleId).length > 0);
+  const firstDayFor = (id: string, from = 0) =>
+    days.findIndex((d, i) => i >= from && freeSlots(b, d, minutes, id, mine, draft.rescheduleId).length > 0);
   const pickStaff = (id: string) => {
-    setStaff(id); setSlot(null);
+    setStaff(id);
+    setSlot(null);
     // jump ahead when this person has nothing left on the chosen day
     if (!freeSlots(b, day, minutes, id, mine, draft.rescheduleId).length) {
       const i = firstDayFor(id, dayIdx);
@@ -42,7 +50,10 @@ export default function Book() {
     }
   };
   const nextOpen = firstDayFor(staff, dayIdx + 1);
-  const pickDay = (i: number) => { setDayIdx(i); setSlot(null); };
+  const pickDay = (i: number) => {
+    setDayIdx(i);
+    setSlot(null);
+  };
   const next = () => {
     if (!slot) return;
     setDraft({ ...draft, staffId: staff, start: slot.start.toISOString(), slotStaff: slot.staffIds });
@@ -58,7 +69,9 @@ export default function Book() {
         <IconButton icon="chevron-back" label="Back" onPress={goBack} />
         <View style={{ flex: 1 }}>
           <Text style={styles.headTitle}>{resched ? 'Pick a new time' : 'Pick a time'}</Text>
-          <Text style={styles.headSub} numberOfLines={1}>{b.name} · {duration(minutes)}</Text>
+          <Text style={styles.headSub} numberOfLines={1}>
+            {b.name} · {duration(minutes)}
+          </Text>
         </View>
       </View>
 
@@ -66,22 +79,41 @@ export default function Book() {
         <View style={{ paddingHorizontal: 20 }}>
           <View style={styles.summary}>
             <Ionicons name="sparkles" size={16} color={colors.accent} />
-            <Text style={styles.summaryText} numberOfLines={2}>{servicesOf(b, draft.serviceIds).map((s) => s.name).join(' + ')}</Text>
+            <Text style={styles.summaryText} numberOfLines={2}>
+              {servicesOf(b, draft.serviceIds)
+                .map((s) => s.name)
+                .join(' + ')}
+            </Text>
             <Text style={styles.summaryPrice}>{money(price)}</Text>
           </View>
           <Text style={styles.label}>With</Text>
         </View>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 20, gap: 10 }}>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={{ paddingHorizontal: 20, gap: 10 }}
+        >
           <Pressable onPress={() => pickStaff('any')} style={[styles.person, staff === 'any' && styles.personOn]}>
-            <View style={styles.anyIcon}><Ionicons name="people" size={20} color={colors.accent} /></View>
+            <View style={styles.anyIcon}>
+              <Ionicons name="people" size={20} color={colors.accent} />
+            </View>
             <Text style={styles.personName}>Anyone</Text>
             <Text style={styles.personRole}>Most times</Text>
           </Pressable>
           {b.staff.map((s) => (
-            <Pressable key={s.id} onPress={() => pickStaff(s.id)} style={[styles.person, staff === s.id && styles.personOn]} accessibilityLabel={`With ${s.name}`}>
+            <Pressable
+              key={s.id}
+              onPress={() => pickStaff(s.id)}
+              style={[styles.person, staff === s.id && styles.personOn]}
+              accessibilityLabel={`With ${s.name}`}
+            >
               <Initials name={s.name} color={s.color} size={40} />
-              <Text style={styles.personName} numberOfLines={1}>{s.name.replace('Dr. ', 'Dr ')}</Text>
-              <Text style={styles.personRole} numberOfLines={1}>{s.role}</Text>
+              <Text style={styles.personName} numberOfLines={1}>
+                {s.name.replace('Dr. ', 'Dr ')}
+              </Text>
+              <Text style={styles.personRole} numberOfLines={1}>
+                {s.role}
+              </Text>
             </Pressable>
           ))}
         </ScrollView>
@@ -90,13 +122,28 @@ export default function Book() {
           {/* The strip covers three weeks, so name every month it shows (e.g. "December 2026 – January 2027"). */}
           <Text style={styles.label}>{monthSpan(days[0], days[days.length - 1])}</Text>
         </View>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 20, gap: 8 }}>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={{ paddingHorizontal: 20, gap: 8 }}
+        >
           {days.map((d, i) => {
             const on = i === dayIdx;
             const shut = b.closedDays.includes(d.getDay());
             return (
-              <Pressable key={dayKey(d)} onPress={() => pickDay(i)} style={[styles.day, on && styles.dayOn, shut && !on && { opacity: 0.4 }]} accessibilityLabel={longDate(d)}>
-                <Text style={[styles.dayName, on && { color: '#E9D5F5' }]}>{i === 0 ? 'Today' : d.getDate() === 1 ? d.toLocaleDateString(undefined, { month: 'short' }) : d.toLocaleDateString(undefined, { weekday: 'short' })}</Text>
+              <Pressable
+                key={dayKey(d)}
+                onPress={() => pickDay(i)}
+                style={[styles.day, on && styles.dayOn, shut && !on && { opacity: 0.4 }]}
+                accessibilityLabel={longDate(d)}
+              >
+                <Text style={[styles.dayName, on && { color: '#E9D5F5' }]}>
+                  {i === 0
+                    ? 'Today'
+                    : d.getDate() === 1
+                      ? d.toLocaleDateString(undefined, { month: 'short' })
+                      : d.toLocaleDateString(undefined, { weekday: 'short' })}
+                </Text>
                 <Text style={[styles.dayNum, on && { color: '#fff' }]}>{d.getDate()}</Text>
               </Pressable>
             );
@@ -105,10 +152,25 @@ export default function Book() {
 
         <View style={{ paddingHorizontal: 20, marginTop: 8 }}>
           {closed ? (
-            <View style={styles.empty}><Ionicons name="moon-outline" size={26} color={colors.textMuted} /><Text style={styles.emptyText}>{b.name} is closed on {day.toLocaleDateString(undefined, { weekday: 'long' })}s.</Text></View>
+            <View style={styles.empty}>
+              <Ionicons name="moon-outline" size={26} color={colors.textMuted} />
+              <Text style={styles.emptyText}>
+                {b.name} is closed on {day.toLocaleDateString(undefined, { weekday: 'long' })}s.
+              </Text>
+            </View>
           ) : groups.length === 0 ? (
-            <View style={styles.empty}><Ionicons name="hourglass-outline" size={26} color={colors.textMuted} /><Text style={styles.emptyText}>Fully booked on this day{staff !== 'any' ? ` for ${b.staff.find((x) => x.id === staff)?.name}` : ''}.</Text>
-              {nextOpen >= 0 && <Pressable onPress={() => pickDay(nextOpen)} style={styles.jump} accessibilityLabel="Next free day"><Text style={styles.jumpText}>Next free: {longDate(days[nextOpen])}</Text><Ionicons name="arrow-forward" size={16} color={colors.accent} /></Pressable>}</View>
+            <View style={styles.empty}>
+              <Ionicons name="hourglass-outline" size={26} color={colors.textMuted} />
+              <Text style={styles.emptyText}>
+                Fully booked on this day{staff !== 'any' ? ` for ${b.staff.find((x) => x.id === staff)?.name}` : ''}.
+              </Text>
+              {nextOpen >= 0 && (
+                <Pressable onPress={() => pickDay(nextOpen)} style={styles.jump} accessibilityLabel="Next free day">
+                  <Text style={styles.jumpText}>Next free: {longDate(days[nextOpen])}</Text>
+                  <Ionicons name="arrow-forward" size={16} color={colors.accent} />
+                </Pressable>
+              )}
+            </View>
           ) : (
             groups.map((g) => (
               <View key={g.label}>
@@ -117,7 +179,12 @@ export default function Book() {
                   {g.items.map((s) => {
                     const on = slot?.start.getTime() === s.start.getTime();
                     return (
-                      <Pressable key={s.start.toISOString()} onPress={() => setSlot(s)} style={[styles.slot, on && styles.slotOn]} accessibilityLabel={`Time ${timeLabel(s.start)}`}>
+                      <Pressable
+                        key={s.start.toISOString()}
+                        onPress={() => setSlot(s)}
+                        style={[styles.slot, on && styles.slotOn]}
+                        accessibilityLabel={`Time ${timeLabel(s.start)}`}
+                      >
                         <Text style={[styles.slotText, on && { color: '#fff' }]}>{timeLabel(s.start)}</Text>
                       </Pressable>
                     );
@@ -132,7 +199,11 @@ export default function Book() {
       <View style={[styles.bottom, { paddingBottom: insets.bottom + 14 }]}>
         <View style={{ flex: 1 }}>
           <Text style={styles.bottomMain}>{slot ? `${longDate(slot.start)}` : 'No time picked'}</Text>
-          <Text style={styles.bottomSub}>{slot ? `${timeLabel(slot.start)} with ${staffName}` : `${slots.length} free time${slots.length === 1 ? '' : 's'} this day`}</Text>
+          <Text style={styles.bottomSub}>
+            {slot
+              ? `${timeLabel(slot.start)} with ${staffName}`
+              : `${slots.length} free time${slots.length === 1 ? '' : 's'} this day`}
+          </Text>
         </View>
         <Button title="Continue" onPress={next} disabled={!slot} />
       </View>
@@ -141,37 +212,109 @@ export default function Book() {
 }
 
 const styles = StyleSheet.create({
-  jump: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 12, backgroundColor: colors.accentSoft, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8 },
+  jump: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginTop: 12,
+    backgroundColor: colors.accentSoft,
+    borderRadius: 999,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+  },
   jumpText: { color: colors.accent, fontWeight: '700' },
   header: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingBottom: 12 },
   headTitle: { color: colors.text, fontSize: 20, fontFamily: fonts.serif, fontWeight: '800' },
   headSub: { color: colors.textDim, fontSize: 13 },
-  summary: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.accentSoft, borderRadius: 14, padding: 12 },
+  summary: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    backgroundColor: colors.accentSoft,
+    borderRadius: 14,
+    padding: 12,
+  },
   summaryText: { flex: 1, color: colors.accent, fontWeight: '700' },
   summaryPrice: { color: colors.accent, fontWeight: '800' },
-  label: { color: colors.textDim, fontSize: 13, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.6, marginTop: 22, marginBottom: 10 },
-  person: { width: 96, alignItems: 'center', gap: 4, backgroundColor: colors.surface, borderRadius: 18, paddingVertical: 12, paddingHorizontal: 6, borderWidth: 1.5, borderColor: colors.border },
+  label: {
+    color: colors.textDim,
+    fontSize: 13,
+    fontWeight: '700',
+    textTransform: 'uppercase',
+    letterSpacing: 0.6,
+    marginTop: 22,
+    marginBottom: 10,
+  },
+  person: {
+    width: 96,
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: colors.surface,
+    borderRadius: 18,
+    paddingVertical: 12,
+    paddingHorizontal: 6,
+    borderWidth: 1.5,
+    borderColor: colors.border,
+  },
   personOn: { borderColor: colors.accent, backgroundColor: colors.accentSoft },
-  anyIcon: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' },
+  anyIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: colors.accentSoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   personName: { color: colors.text, fontWeight: '700', fontSize: 13, marginTop: 2 },
   personRole: { color: colors.textDim, fontSize: 11 },
-  day: { width: 60, alignItems: 'center', paddingVertical: 12, borderRadius: 18, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, gap: 4 },
+  day: {
+    width: 60,
+    alignItems: 'center',
+    paddingVertical: 12,
+    borderRadius: 18,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    gap: 4,
+  },
   dayOn: { backgroundColor: colors.accent, borderColor: colors.accent },
   dayName: { color: colors.textDim, fontSize: 12, fontWeight: '700' },
   dayNum: { color: colors.text, fontSize: 20, fontFamily: fonts.serif, fontWeight: '800' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  slot: { width: '31.5%', alignItems: 'center', paddingVertical: 12, borderRadius: 14, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
+  slot: {
+    width: '31.5%',
+    alignItems: 'center',
+    paddingVertical: 12,
+    borderRadius: 14,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
   slotOn: { backgroundColor: colors.accent, borderColor: colors.accent },
   slotText: { color: colors.text, fontWeight: '700', fontSize: 15 },
   empty: { alignItems: 'center', gap: 10, padding: 30 },
   emptyText: { color: colors.textDim, textAlign: 'center', lineHeight: 20 },
-  bottom: { position: 'absolute', left: 0, right: 0, bottom: 0, flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.surface, paddingHorizontal: 20, paddingTop: 14, borderTopWidth: 1, borderTopColor: colors.border },
+  bottom: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    backgroundColor: colors.surface,
+    paddingHorizontal: 20,
+    paddingTop: 14,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+  },
   bottomMain: { color: colors.text, fontSize: 16, fontWeight: '800' },
   bottomSub: { color: colors.textDim, fontSize: 13 },
 });
 
 function monthSpan(a: Date, b: Date) {
-  const m = (d: Date, y: boolean) => d.toLocaleDateString(undefined, y ? { month: 'long', year: 'numeric' } : { month: 'long' });
+  const m = (d: Date, y: boolean) =>
+    d.toLocaleDateString(undefined, y ? { month: 'long', year: 'numeric' } : { month: 'long' });
   if (a.getMonth() === b.getMonth() && a.getFullYear() === b.getFullYear()) return m(a, true);
   return a.getFullYear() === b.getFullYear() ? `${m(a, false)} – ${m(b, true)}` : `${m(a, true)} – ${m(b, true)}`;
 }

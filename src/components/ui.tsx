@@ -21,13 +21,33 @@ export function Initials({ name, color, size = 40 }: { name: string; color: stri
   const parts = name.replace('Dr. ', '').split(' ');
   const t = (parts[0][0] + (parts[1]?.[0] || '')).toUpperCase();
   return (
-    <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: color, alignItems: 'center', justifyContent: 'center' }}>
+    <View
+      style={{
+        width: size,
+        height: size,
+        borderRadius: size / 2,
+        backgroundColor: color,
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+    >
       <Text style={{ color: '#fff', fontWeight: '800', fontSize: size * 0.36 }}>{t}</Text>
     </View>
   );
 }
 
-export function BizArt({ b, height = 120, radius = 18, style }: { b: Business; height?: number; radius?: number; iconSize?: number; style?: StyleProp<ViewStyle> }) {
+export function BizArt({
+  b,
+  height = 120,
+  radius = 18,
+  style,
+}: {
+  b: Business;
+  height?: number;
+  radius?: number;
+  iconSize?: number;
+  style?: StyleProp<ViewStyle>;
+}) {
   // Each venue gets its own drawn picture of its room (see VenueArt), not a generic icon.
   return (
     <View style={[{ height, borderRadius: radius, overflow: 'hidden', backgroundColor: b.gradient[0] }, style]}>
@@ -36,7 +56,23 @@ export function BizArt({ b, height = 120, radius = 18, style }: { b: Business; h
   );
 }
 
-export function Button({ title, onPress, disabled, loading, icon, variant = 'primary', style }: { title: string; onPress: () => void; disabled?: boolean; loading?: boolean; icon?: IconName; variant?: 'primary' | 'ghost' | 'danger'; style?: StyleProp<ViewStyle> }) {
+export function Button({
+  title,
+  onPress,
+  disabled,
+  loading,
+  icon,
+  variant = 'primary',
+  style,
+}: {
+  title: string;
+  onPress: () => void;
+  disabled?: boolean;
+  loading?: boolean;
+  icon?: IconName;
+  variant?: 'primary' | 'ghost' | 'danger';
+  style?: StyleProp<ViewStyle>;
+}) {
   const bg = variant === 'primary' ? colors.accent : 'transparent';
   const fg = variant === 'primary' ? '#fff' : variant === 'danger' ? colors.danger : colors.accent;
   return (
@@ -44,9 +80,22 @@ export function Button({ title, onPress, disabled, loading, icon, variant = 'pri
       onPress={onPress}
       disabled={disabled || loading}
       accessibilityRole="button"
-      style={({ pressed }) => [styles.btn, { backgroundColor: bg, borderColor: variant === 'primary' ? bg : variant === 'danger' ? '#C2413A55' : colors.border }, (disabled || loading) && { opacity: 0.45 }, pressed && { opacity: 0.85 }, style]}
+      style={({ pressed }) => [
+        styles.btn,
+        {
+          backgroundColor: bg,
+          borderColor: variant === 'primary' ? bg : variant === 'danger' ? '#C2413A55' : colors.border,
+        },
+        (disabled || loading) && { opacity: 0.45 },
+        pressed && { opacity: 0.85 },
+        style,
+      ]}
     >
-      {loading ? <ActivityIndicator color={fg} accessibilityLabel="Working" /> : icon ? <Ionicons name={icon} size={18} color={fg} /> : null}
+      {loading ? (
+        <ActivityIndicator color={fg} accessibilityLabel="Working" />
+      ) : icon ? (
+        <Ionicons name={icon} size={18} color={fg} />
+      ) : null}
       <Text style={[styles.btnText, { color: fg }]}>{title}</Text>
     </Pressable>
   );
@@ -64,9 +113,26 @@ export function Section({ title, right, children }: { title: string; right?: Rea
   );
 }
 
-export function IconButton({ icon, onPress, label, color = colors.text, bg = colors.surface }: { icon: IconName; onPress: () => void; label: string; color?: string; bg?: string }) {
+export function IconButton({
+  icon,
+  onPress,
+  label,
+  color = colors.text,
+  bg = colors.surface,
+}: {
+  icon: IconName;
+  onPress: () => void;
+  label: string;
+  color?: string;
+  bg?: string;
+}) {
   return (
-    <Pressable onPress={onPress} accessibilityLabel={label} hitSlop={6} style={[styles.iconBtn, { backgroundColor: bg }]}>
+    <Pressable
+      onPress={onPress}
+      accessibilityLabel={label}
+      hitSlop={6}
+      style={[styles.iconBtn, { backgroundColor: bg }]}
+    >
       <Ionicons name={icon} size={20} color={color} />
     </Pressable>
   );
@@ -74,8 +140,25 @@ export function IconButton({ icon, onPress, label, color = colors.text, bg = col
 
 const styles = StyleSheet.create({
   blob: { position: 'absolute', backgroundColor: 'rgba(255,255,255,0.12)' },
-  btn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderRadius: 16, paddingVertical: 15, paddingHorizontal: 18, borderWidth: 1 },
+  btn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    borderRadius: 16,
+    paddingVertical: 15,
+    paddingHorizontal: 18,
+    borderWidth: 1,
+  },
   btnText: { fontSize: 16, fontWeight: '800' },
   section: { color: colors.text, fontSize: 19, fontWeight: '800' },
-  iconBtn: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.border },
+  iconBtn: {
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
 });

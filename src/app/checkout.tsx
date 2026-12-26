@@ -69,27 +69,45 @@ export default function Checkout() {
           </View>
           <View style={styles.sep} />
           <Row icon="calendar-outline" text={longDate(start)} />
-          <Row icon="time-outline" text={`${timeLabel(start)} to ${timeLabel(new Date(start.getTime() + minutes * 60000))} · ${duration(minutes)}`} />
+          <Row
+            icon="time-outline"
+            text={`${timeLabel(start)} to ${timeLabel(new Date(start.getTime() + minutes * 60000))} · ${duration(minutes)}`}
+          />
           <Row icon="person-outline" text={`With ${staff?.name || 'any available staff'}`} />
           <View style={styles.sep} />
           {servicesOf(b, draft.serviceIds).map((s) => (
-            <View key={s.id} style={styles.line}><Text style={styles.lineText}>{s.name}</Text><Text style={styles.lineText}>{money(s.price)}</Text></View>
+            <View key={s.id} style={styles.line}>
+              <Text style={styles.lineText}>{s.name}</Text>
+              <Text style={styles.lineText}>{money(s.price)}</Text>
+            </View>
           ))}
-          <View style={[styles.line, { marginTop: 6 }]}><Text style={styles.total}>Total</Text><Text style={styles.total}>{money(price)}</Text></View>
+          <View style={[styles.line, { marginTop: 6 }]}>
+            <Text style={styles.total}>Total</Text>
+            <Text style={styles.total}>{money(price)}</Text>
+          </View>
         </View>
 
         {resched ? (
           <View style={[styles.note, { marginTop: 16 }]}>
             <Ionicons name="swap-horizontal" size={18} color={colors.accent} />
-            <Text style={styles.noteText}>Moving from {longDate(new Date(resched.start))} at {timeLabel(new Date(resched.start))}. What you already paid ({money(resched.paid)}) moves with the booking.</Text>
+            <Text style={styles.noteText}>
+              Moving from {longDate(new Date(resched.start))} at {timeLabel(new Date(resched.start))}. What you already
+              paid ({money(resched.paid)}) moves with the booking.
+            </Text>
           </View>
         ) : (
           <>
             {b.depositPct > 0 && method !== 'venue' ? (
               <View style={styles.toggle}>
                 {[false, true].map((f) => (
-                  <Pressable key={String(f)} onPress={() => setFull(f)} style={[styles.toggleBtn, full === f && styles.toggleOn]}>
-                    <Text style={[styles.toggleTitle, full === f && { color: colors.accent }]}>{f ? 'Pay in full' : `${b.depositPct}% deposit`}</Text>
+                  <Pressable
+                    key={String(f)}
+                    onPress={() => setFull(f)}
+                    style={[styles.toggleBtn, full === f && styles.toggleOn]}
+                  >
+                    <Text style={[styles.toggleTitle, full === f && { color: colors.accent }]}>
+                      {f ? 'Pay in full' : `${b.depositPct}% deposit`}
+                    </Text>
                     <Text style={styles.toggleSub}>{money(f ? price : deposit)} now</Text>
                   </Pressable>
                 ))}
@@ -101,13 +119,20 @@ export default function Checkout() {
               {methods.map((m) => {
                 const on = method === m.id;
                 return (
-                  <Pressable key={m.id} onPress={() => setMethod(m.id)} style={[styles.method, on && { borderColor: colors.accent, backgroundColor: colors.accentSoft }]} accessibilityLabel={m.label}>
+                  <Pressable
+                    key={m.id}
+                    onPress={() => setMethod(m.id)}
+                    style={[styles.method, on && { borderColor: colors.accent, backgroundColor: colors.accentSoft }]}
+                    accessibilityLabel={m.label}
+                  >
                     <Ionicons name={m.icon} size={22} color={on ? colors.accent : colors.textDim} />
                     <View style={{ flex: 1 }}>
                       <Text style={styles.methodLabel}>{m.label}</Text>
                       <Text style={styles.sub}>{m.sub}</Text>
                     </View>
-                    <View style={[styles.radio, on && { borderColor: colors.accent }]}>{on ? <View style={styles.radioDot} /> : null}</View>
+                    <View style={[styles.radio, on && { borderColor: colors.accent }]}>
+                      {on ? <View style={styles.radioDot} /> : null}
+                    </View>
                   </Pressable>
                 );
               })}
@@ -123,7 +148,10 @@ export default function Checkout() {
         <View style={[styles.note, { marginTop: 10 }]}>
           <Ionicons name="notifications-outline" size={18} color={colors.accent} />
           <Text style={styles.noteText}>
-            {settings.leads.length ? `Reminders ${settings.leads.map(leadLabel).join(' and ')}.` : 'Reminders are off in Profile.'} Free cancellation until {b.freeCancelHours} h before.
+            {settings.leads.length
+              ? `Reminders ${settings.leads.map(leadLabel).join(' and ')}.`
+              : 'Reminders are off in Profile.'}{' '}
+            Free cancellation until {b.freeCancelHours} h before.
           </Text>
         </View>
         {error ? <Text style={styles.error}>{error}</Text> : null}
@@ -138,8 +166,20 @@ export default function Checkout() {
         ) : null}
         {!resched && later > 0 ? <Text style={styles.later}>{money(later)} at the venue</Text> : null}
         <Button
-          title={busy ? (resched ? 'Moving…' : 'Processing…') : resched ? 'Confirm new time' : due ? `Pay ${money(due)} and book` : 'Book now'}
-          icon={busy ? undefined : resched ? 'checkmark-circle-outline' : due ? 'lock-closed' : 'checkmark-circle-outline'}
+          title={
+            busy
+              ? resched
+                ? 'Moving…'
+                : 'Processing…'
+              : resched
+                ? 'Confirm new time'
+                : due
+                  ? `Pay ${money(due)} and book`
+                  : 'Book now'
+          }
+          icon={
+            busy ? undefined : resched ? 'checkmark-circle-outline' : due ? 'lock-closed' : 'checkmark-circle-outline'
+          }
           onPress={pay}
           loading={busy}
         />
@@ -168,19 +208,62 @@ const styles = StyleSheet.create({
   lineText: { color: colors.textDim, fontSize: 15 },
   total: { color: colors.text, fontSize: 17, fontWeight: '800' },
   toggle: { flexDirection: 'row', gap: 10, marginTop: 18 },
-  toggleBtn: { flex: 1, backgroundColor: colors.surface, borderRadius: 16, padding: 14, borderWidth: 1.5, borderColor: colors.border },
+  toggleBtn: {
+    flex: 1,
+    backgroundColor: colors.surface,
+    borderRadius: 16,
+    padding: 14,
+    borderWidth: 1.5,
+    borderColor: colors.border,
+  },
   toggleOn: { borderColor: colors.accent, backgroundColor: colors.accentSoft },
   toggleTitle: { color: colors.text, fontWeight: '800' },
   toggleSub: { color: colors.textDim, fontSize: 13, marginTop: 2 },
-  label: { color: colors.textDim, fontSize: 13, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.6, marginTop: 22, marginBottom: 10 },
-  method: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.surface, borderRadius: 16, padding: 14, borderWidth: 1.5, borderColor: colors.border },
+  label: {
+    color: colors.textDim,
+    fontSize: 13,
+    fontWeight: '700',
+    textTransform: 'uppercase',
+    letterSpacing: 0.6,
+    marginTop: 22,
+    marginBottom: 10,
+  },
+  method: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    backgroundColor: colors.surface,
+    borderRadius: 16,
+    padding: 14,
+    borderWidth: 1.5,
+    borderColor: colors.border,
+  },
   methodLabel: { color: colors.text, fontWeight: '700', fontSize: 15 },
-  radio: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },
+  radio: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    borderWidth: 2,
+    borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   radioDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.accent },
   note: { flexDirection: 'row', gap: 10, backgroundColor: colors.surface2, borderRadius: 14, padding: 12 },
   noteText: { flex: 1, color: colors.textDim, fontSize: 13, lineHeight: 18 },
   error: { color: colors.danger, marginTop: 12, textAlign: 'center' },
-  bottom: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: colors.surface, paddingHorizontal: 20, paddingTop: 14, borderTopWidth: 1, borderTopColor: colors.border, gap: 6 },
+  bottom: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: colors.surface,
+    paddingHorizontal: 20,
+    paddingTop: 14,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+    gap: 6,
+  },
   dueRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
   dueLabel: { color: colors.textDim, fontSize: 14, fontWeight: '600' },
   dueValue: { color: colors.text, fontSize: 22, fontFamily: fonts.serif, fontWeight: '800' },

@@ -3,7 +3,7 @@ const areaCenters: Record<string, [number, number]> = {
   'New Kingston': [18.0094, -76.7867],
   'Half Way Tree': [18.0128, -76.7986],
   Liguanea: [18.0233, -76.7728],
-  Barbican: [18.0330, -76.7731],
+  Barbican: [18.033, -76.7731],
   'Constant Spring': [18.0475, -76.7944],
 };
 
