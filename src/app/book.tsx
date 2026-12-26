@@ -87,7 +87,8 @@ export default function Book() {
         </ScrollView>
 
         <View style={{ paddingHorizontal: 20 }}>
-          <Text style={styles.label}>{day.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}</Text>
+          {/* The strip covers three weeks, so name every month it shows (e.g. "December 2026 – January 2027"). */}
+          <Text style={styles.label}>{monthSpan(days[0], days[days.length - 1])}</Text>
         </View>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 20, gap: 8 }}>
           {days.map((d, i) => {
@@ -95,7 +96,7 @@ export default function Book() {
             const shut = b.closedDays.includes(d.getDay());
             return (
               <Pressable key={dayKey(d)} onPress={() => pickDay(i)} style={[styles.day, on && styles.dayOn, shut && !on && { opacity: 0.4 }]} accessibilityLabel={longDate(d)}>
-                <Text style={[styles.dayName, on && { color: '#E9D5F5' }]}>{i === 0 ? 'Today' : d.toLocaleDateString(undefined, { weekday: 'short' })}</Text>
+                <Text style={[styles.dayName, on && { color: '#E9D5F5' }]}>{i === 0 ? 'Today' : d.getDate() === 1 ? d.toLocaleDateString(undefined, { month: 'short' }) : d.toLocaleDateString(undefined, { weekday: 'short' })}</Text>
                 <Text style={[styles.dayNum, on && { color: '#fff' }]}>{d.getDate()}</Text>
               </Pressable>
             );
@@ -168,3 +169,9 @@ const styles = StyleSheet.create({
   bottomMain: { color: colors.text, fontSize: 16, fontWeight: '800' },
   bottomSub: { color: colors.textDim, fontSize: 13 },
 });
+
+function monthSpan(a: Date, b: Date) {
+  const m = (d: Date, y: boolean) => d.toLocaleDateString(undefined, y ? { month: 'long', year: 'numeric' } : { month: 'long' });
+  if (a.getMonth() === b.getMonth() && a.getFullYear() === b.getFullYear()) return m(a, true);
+  return a.getFullYear() === b.getFullYear() ? `${m(a, false)} – ${m(b, true)}` : `${m(a, true)} – ${m(b, true)}`;
+}

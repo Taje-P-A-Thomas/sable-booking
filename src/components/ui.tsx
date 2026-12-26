@@ -1,3 +1,4 @@
+import { VenueArt } from './VenueArt';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import type { ReactNode } from 'react';
@@ -26,13 +27,12 @@ export function Initials({ name, color, size = 40 }: { name: string; color: stri
   );
 }
 
-export function BizArt({ b, height = 120, radius = 18, iconSize = 40, style }: { b: Business; height?: number; radius?: number; iconSize?: number; style?: StyleProp<ViewStyle> }) {
+export function BizArt({ b, height = 120, radius = 18, style }: { b: Business; height?: number; radius?: number; iconSize?: number; style?: StyleProp<ViewStyle> }) {
+  // Each venue gets its own drawn picture of its room (see VenueArt), not a generic icon.
   return (
-    <LinearGradient colors={b.gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[{ height, borderRadius: radius, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }, style]}>
-      <View style={[styles.blob, { width: height * 1.4, height: height * 1.4, borderRadius: height, top: -height * 0.7, right: -height * 0.5 }]} />
-      <View style={[styles.blob, { width: height, height: height, borderRadius: height, bottom: -height * 0.55, left: -height * 0.3 }]} />
-      <Ionicons name={b.icon as IconName} size={iconSize} color="rgba(255,255,255,0.95)" />
-    </LinearGradient>
+    <View style={[{ height, borderRadius: radius, overflow: 'hidden', backgroundColor: b.gradient[0] }, style]}>
+      <VenueArt b={b} />
+    </View>
   );
 }
 

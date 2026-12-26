@@ -43,7 +43,7 @@ export function BizCard({ b, wide, index = 0 }: { b: Business; wide?: boolean; i
 
 const styles = StyleSheet.create({
   card: { backgroundColor: colors.surface, borderRadius: 20, padding: 6, ...shadow },
-  fav: { position: 'absolute', top: 10, right: 10, width: 34, height: 34, borderRadius: 17, backgroundColor: 'rgba(255,255,255,0.92)', alignItems: 'center', justifyContent: 'center' },
+  fav: { position: 'absolute', top: 6, right: 6, width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.92)', alignItems: 'center', justifyContent: 'center' },
   next: { position: 'absolute', left: 10, bottom: 10, flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: 'rgba(255,255,255,0.94)', paddingHorizontal: 9, paddingVertical: 5, borderRadius: 12 },
   nextText: { color: colors.accent, fontWeight: '800', fontSize: 12 },
   name: { flex: 1, color: colors.text, fontSize: 16, fontWeight: '800' },
