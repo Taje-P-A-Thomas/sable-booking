@@ -6,7 +6,9 @@ import { byId, type Business, type Service } from './data';
 import { cancelReminders, scheduleReminders } from './reminders';
 import { addDays, timeLabel, type Busy } from './slots';
 
-export type PayMethod = 'visa' | 'mc' | 'venue';
+export type PayMethod = 'visa' | 'mc' | 'venue' | 'paypal';
+/** A PayPal (test sandbox) payment. checked: PayPal confirmed it to the server. */
+export type PaypalPayment = { orderId: string; usd: number; checked: boolean };
 export type Booking = {
   id: string;
   ref: string;
@@ -18,6 +20,7 @@ export type Booking = {
   total: number;
   paid: number; // amount charged now (demo)
   method: PayMethod;
+  paypal?: PaypalPayment;
   status: 'upcoming' | 'cancelled';
   reminderIds: string[];
   calendarId?: string;
@@ -34,6 +37,18 @@ export type Draft = {
 };
 type Settings = { name: string; leads: number[]; autoCalendar: boolean };
 type Saved = { bookings: Booking[]; settings: Settings; favorites: string[] };
+
+/** Each PayPal order id pays for one booking only. */
+export const paypalUsed = (bookings: Booking[], orderId: string) => bookings.some((b) => b.paypal?.orderId === orderId);
+
+/** How a booking was paid, in words ('' when nothing was paid in the app). */
+export function paymentLabel(b: Pick<Booking, 'method' | 'paypal'>) {
+  if (b.method === 'venue') return '';
+  if (b.method === 'paypal') {
+    return b.paypal?.checked ? 'PayPal sandbox, test, checked' : 'PayPal sandbox, test, not server-checked';
+  }
+  return b.method === 'visa' ? 'Visa 4242, demo' : 'Mastercard 5454, demo';
+}
 
 const KEY = 'sable:v1';
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -114,7 +129,8 @@ type Store = {
   toast: string;
   setDraft: (d: Draft | null) => void;
   busyFor: (businessId: string) => (Busy & { id: string })[];
-  confirm: (method: PayMethod, payFull: boolean) => Promise<Booking>;
+  /** Books the draft (or `opts.draft`, for a phone coming back from PayPal). */
+  confirm: (method: PayMethod, payFull: boolean, opts?: { paypal?: PaypalPayment; draft?: Draft }) => Promise<Booking>;
   cancel: (id: string) => Promise<{ refund: number }>;
   addCalendar: (id: string) => Promise<string | null>;
   toggleFavorite: (id: string) => void;
@@ -170,9 +186,13 @@ export function BookingProvider({ children }: { children: ReactNode }) {
   );
 
   const confirm = useCallback(
-    async (method: PayMethod, payFull: boolean) => {
-      const d = draft;
+    async (method: PayMethod, payFull: boolean, opts: { paypal?: PaypalPayment; draft?: Draft } = {}) => {
+      const d = opts.draft || draft;
       if (!d?.start) throw new Error('Pick a time first');
+      const paypal = opts.paypal;
+      if (paypal && paypalUsed(ref.current.bookings, paypal.orderId)) {
+        throw new Error('That PayPal payment was already used.');
+      }
       const biz = byId(d.businessId)!;
       const { minutes, price } = totals(biz, d.serviceIds);
       const staffId = d.staffId === 'any' ? d.slotStaff?.[0] || biz.staff[0].id : d.staffId;
@@ -217,6 +237,7 @@ export function BookingProvider({ children }: { children: ReactNode }) {
             total: price,
             paid: due,
             method,
+            ...(paypal ? { paypal } : {}),
             status: 'upcoming',
             reminderIds,
             createdAt: Date.now(),

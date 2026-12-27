@@ -1,12 +1,26 @@
 import { Ionicons } from '@expo/vector-icons';
+import * as Linking from 'expo-linking';
 import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import PayPalButtons from '../components/PayPalButtons';
 import { BizArt, Button, IconButton } from '../components/ui';
 import { byId } from '../lib/data';
 import { goBack } from '../lib/nav';
 import { leadLabel } from '../lib/reminders';
+import {
+  checkoutPageUrl,
+  checkPayment,
+  newPaymentRef,
+  RETURN_PATH,
+  rateText,
+  TEST_NOTE,
+  usdFromJmd,
+  usdText,
+  verifyUrl,
+} from '../lib/paypal';
+import { savePending, usePaypalAvailable } from '../lib/paypalCheckout';
 import { duration, longDate, timeLabel } from '../lib/slots';
 import { servicesOf, totals, useBooking, type PayMethod } from '../lib/store';
 import { colors, money, shadow, fonts } from '../lib/theme';
@@ -16,6 +30,12 @@ const METHODS: { id: PayMethod; label: string; sub: string; icon: keyof typeof I
   { id: 'mc', label: 'Mastercard •••• 5454', sub: 'Demo card', icon: 'card-outline' },
   { id: 'venue', label: 'Pay at the venue', sub: 'Nothing charged now', icon: 'storefront-outline' },
 ];
+const PAYPAL: (typeof METHODS)[number] = {
+  id: 'paypal',
+  label: 'Pay with PayPal (test sandbox)',
+  sub: 'Sandbox test account only · no real money',
+  icon: 'logo-paypal',
+};
 
 export default function Checkout() {
   const insets = useSafeAreaInsets();
@@ -25,6 +45,8 @@ export default function Checkout() {
   const [full, setFull] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const paypalOn = usePaypalAvailable();
+  const [paymentRef, setPaymentRef] = useState(() => newPaymentRef());
 
   if (!draft?.start || !b) return <Redirect href="/" />;
   const resched = draft.rescheduleId ? bookings.find((x) => x.id === draft.rescheduleId) : undefined;
@@ -32,19 +54,55 @@ export default function Checkout() {
   const { minutes, price } = totals(b, draft.serviceIds);
   const staffId = draft.staffId === 'any' ? draft.slotStaff?.[0] : draft.staffId;
   const staff = b.staff.find((s) => s.id === staffId);
-  const methods = METHODS.filter((m) => m.id !== 'venue' || b.depositPct === 0);
+  const methods = [...METHODS, ...(paypalOn ? [PAYPAL] : [])].filter((m) => m.id !== 'venue' || b.depositPct === 0);
   const deposit = Math.round((price * b.depositPct) / 100);
   const due = method === 'venue' ? 0 : b.depositPct === 0 || full ? price : deposit;
   const later = price - due;
+  const payFull = b.depositPct === 0 ? true : full;
+  const usd = usdFromJmd(due);
+  const payingPaypal = paypalOn && method === 'paypal' && !resched && due > 0;
+  // On the web PayPal's own buttons sit in the page, in place of the Pay button.
+  const paypalInPage = payingPaypal && Platform.OS === 'web' && !busy;
+
+  const showBooking = (id: string) => {
+    if (router.canDismiss()) router.dismissAll();
+    router.replace({ pathname: '/booking/[id]', params: { id, fresh: resched ? 'moved' : 'new' } });
+  };
+  // Web: PayPal's buttons have captured the payment; the server checks it, then the booking is made.
+  const paidWithPaypal = async (orderId: string, paidUsd: number, ref: string) => {
+    setBusy(true);
+    setError('');
+    try {
+      if (paidUsd !== usd) throw new Error('The amount changed while PayPal was open. Nothing was booked.');
+      const check = await checkPayment({ orderId, usd: paidUsd, ref }, { url: verifyUrl(Platform.OS) });
+      if (!check.ok) throw new Error(`PayPal didn't confirm this payment (${check.reason}). Nothing was booked.`);
+      const booking = await confirm('paypal', payFull, { paypal: { orderId, usd: paidUsd, checked: check.checked } });
+      showBooking(booking.id);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Something went wrong. Try again.');
+      setPaymentRef(newPaymentRef());
+      setBusy(false);
+    }
+  };
+  // Phone: PayPal runs on the web preview's page in the browser, which sends the buyer back here.
+  const openPaypal = async () => {
+    setError('');
+    const ref = newPaymentRef();
+    await savePending({ ref, usd, due, payFull, draft });
+    await Linking.openURL(checkoutPageUrl(usd, ref, Linking.createURL(RETURN_PATH)));
+  };
 
   const pay = async () => {
+    if (payingPaypal) {
+      openPaypal().catch(() => setError("PayPal didn't open. Try again, or pick a demo card."));
+      return;
+    }
     setBusy(true);
     setError('');
     try {
       await new Promise((r) => setTimeout(r, resched ? 500 : 1600)); // pretend the payment provider is thinking
-      const booking = await confirm(method, b.depositPct === 0 ? true : full);
-      if (router.canDismiss()) router.dismissAll();
-      router.replace({ pathname: '/booking/[id]', params: { id: booking.id, fresh: resched ? 'moved' : 'new' } });
+      const booking = await confirm(method === 'paypal' ? 'visa' : method, payFull);
+      showBooking(booking.id);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Something went wrong. Try again.');
       setBusy(false);
@@ -58,7 +116,7 @@ export default function Checkout() {
         <Text style={styles.headTitle}>{resched ? 'Confirm new time' : 'Review and pay'}</Text>
       </View>
 
-      <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 160 }}>
+      <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: paypalInPage ? 40 + insets.bottom : 160 }}>
         <View style={styles.card}>
           <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
             <BizArt b={b} height={52} radius={14} iconSize={22} style={{ width: 52 }} />
@@ -140,7 +198,15 @@ export default function Checkout() {
 
             <View style={[styles.note, { marginTop: 16 }]}>
               <Ionicons name="information-circle-outline" size={18} color={colors.warning} />
-              <Text style={styles.noteText}>Demo checkout. No card details are collected and no money moves.</Text>
+              <Text style={styles.noteText}>
+                {payingPaypal
+                  ? `${TEST_NOTE} PayPal charges ${usdText(usd)} for ${money(due)} (${rateText()}). ${
+                      Platform.OS === 'web'
+                        ? 'Log in with a PayPal sandbox buyer account.'
+                        : 'PayPal opens in your browser, then brings you back here.'
+                    }`
+                  : 'Demo checkout. No card details are collected and no money moves.'}
+              </Text>
             </View>
           </>
         )}
@@ -154,36 +220,73 @@ export default function Checkout() {
             Free cancellation until {b.freeCancelHours} h before.
           </Text>
         </View>
-        {error ? <Text style={styles.error}>{error}</Text> : null}
-      </ScrollView>
-
-      <View style={[styles.bottom, { paddingBottom: insets.bottom + 14 }]}>
-        {!resched ? (
-          <View style={styles.dueRow}>
-            <Text style={styles.dueLabel}>Due now</Text>
-            <Text style={styles.dueValue}>{money(due)}</Text>
+        {error ? (
+          <Text style={styles.error} accessibilityLiveRegion="polite">
+            {error}
+          </Text>
+        ) : null}
+        {paypalInPage ? (
+          <View style={styles.paypalBox}>
+            <View style={styles.dueRow}>
+              <Text style={styles.dueLabel}>Due now</Text>
+              <Text style={styles.dueValue}>{money(due)}</Text>
+            </View>
+            <Text style={styles.later}>
+              PayPal test charge {usdText(usd)}
+              {later > 0 ? ` · ${money(later)} at the venue` : ''}
+            </Text>
+            <PayPalButtons
+              key={paymentRef}
+              usd={usd}
+              description={`${b.name} booking (test) · ${money(due)}`}
+              paymentRef={paymentRef}
+              onPaid={paidWithPaypal}
+              onCancel={() => setError('PayPal was closed before paying. Nothing was booked.')}
+              onError={() => setError("PayPal couldn't finish the payment. Nothing was booked. Try again.")}
+            />
           </View>
         ) : null}
-        {!resched && later > 0 ? <Text style={styles.later}>{money(later)} at the venue</Text> : null}
-        <Button
-          title={
-            busy
-              ? resched
-                ? 'Moving…'
-                : 'Processing…'
-              : resched
-                ? 'Confirm new time'
-                : due
-                  ? `Pay ${money(due)} and book`
-                  : 'Book now'
-          }
-          icon={
-            busy ? undefined : resched ? 'checkmark-circle-outline' : due ? 'lock-closed' : 'checkmark-circle-outline'
-          }
-          onPress={pay}
-          loading={busy}
-        />
-      </View>
+      </ScrollView>
+
+      {paypalInPage ? null : (
+        <View style={[styles.bottom, { paddingBottom: insets.bottom + 14 }]}>
+          {!resched ? (
+            <View style={styles.dueRow}>
+              <Text style={styles.dueLabel}>Due now</Text>
+              <Text style={styles.dueValue}>{money(due)}</Text>
+            </View>
+          ) : null}
+          {!resched && later > 0 ? <Text style={styles.later}>{money(later)} at the venue</Text> : null}
+          <Button
+            title={
+              busy
+                ? resched
+                  ? 'Moving…'
+                  : 'Processing…'
+                : resched
+                  ? 'Confirm new time'
+                  : payingPaypal
+                    ? `Pay ${usdText(usd)} with PayPal (test)`
+                    : due
+                      ? `Pay ${money(due)} and book`
+                      : 'Book now'
+            }
+            icon={
+              busy
+                ? undefined
+                : resched
+                  ? 'checkmark-circle-outline'
+                  : payingPaypal
+                    ? 'logo-paypal'
+                    : due
+                      ? 'lock-closed'
+                      : 'checkmark-circle-outline'
+            }
+            onPress={pay}
+            loading={busy}
+          />
+        </View>
+      )}
     </View>
   );
 }
@@ -264,6 +367,7 @@ const styles = StyleSheet.create({
     borderTopColor: colors.border,
     gap: 6,
   },
+  paypalBox: { backgroundColor: colors.surface, borderRadius: 22, padding: 16, marginTop: 16, gap: 6, ...shadow },
   dueRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
   dueLabel: { color: colors.textDim, fontSize: 14, fontWeight: '600' },
   dueValue: { color: colors.text, fontSize: 22, fontFamily: fonts.serif, fontWeight: '800' },

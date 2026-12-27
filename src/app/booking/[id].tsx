@@ -8,7 +8,7 @@ import { byId } from '../../lib/data';
 import { goBack } from '../../lib/nav';
 import { leadLabel, supported as remindersSupported } from '../../lib/reminders';
 import { duration, longDate, timeLabel } from '../../lib/slots';
-import { isPast, servicesOf, useBooking } from '../../lib/store';
+import { isPast, paymentLabel, servicesOf, useBooking } from '../../lib/store';
 import { colors, money, shadow, fonts } from '../../lib/theme';
 
 export default function BookingScreen() {
@@ -109,7 +109,11 @@ export default function BookingScreen() {
             </View>
             <Text style={styles.successTitle}>{banner}</Text>
             <Text style={styles.successSub}>
-              {bk.paid && fresh === 'new' ? `${money(bk.paid)} paid with your demo card. ` : ''}
+              {bk.paid && fresh === 'new'
+                ? bk.method === 'paypal'
+                  ? `${money(bk.paid)} paid as a PayPal sandbox test (no real money). `
+                  : `${money(bk.paid)} paid with your demo card. `
+                : ''}
               {remindersSupported && settings.leads.length
                 ? `We'll remind you ${settings.leads.map(leadLabel).join(' and ')}.`
                 : remindersSupported
@@ -179,7 +183,7 @@ export default function BookingScreen() {
               <View style={styles.line}>
                 <Text style={styles.lineText}>
                   Paid
-                  {bk.method !== 'venue' ? ` (${bk.method === 'visa' ? 'Visa 4242' : 'Mastercard 5454'}, demo)` : ''}
+                  {paymentLabel(bk) ? ` (${paymentLabel(bk)})` : ''}
                 </Text>
                 <Text style={styles.lineText}>{money(bk.paid)}</Text>
               </View>
