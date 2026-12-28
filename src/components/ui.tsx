@@ -1,8 +1,9 @@
 import { VenueArt } from './VenueArt';
+import { venuePhotos } from '../lib/venuePhotos';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import type { ReactNode } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { ActivityIndicator, Image, Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import type { Business } from '../lib/data';
 import { colors } from '../lib/theme';
 
@@ -48,10 +49,20 @@ export function BizArt({
   iconSize?: number;
   style?: StyleProp<ViewStyle>;
 }) {
-  // Each venue gets its own drawn picture of its room (see VenueArt), not a generic icon.
+  // Each venue shows a real photo of its kind of room; the drawn VenueArt stays as the fallback.
+  const photo = venuePhotos[b.id];
   return (
     <View style={[{ height, borderRadius: radius, overflow: 'hidden', backgroundColor: b.gradient[0] }, style]}>
-      <VenueArt b={b} />
+      {photo ? (
+        <Image
+          source={photo}
+          resizeMode="cover"
+          style={StyleSheet.absoluteFill}
+          accessibilityLabel={`Photo of ${b.name}`}
+        />
+      ) : (
+        <VenueArt b={b} />
+      )}
     </View>
   );
 }
