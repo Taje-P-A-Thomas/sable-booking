@@ -6,19 +6,17 @@ import { BizCard } from '../../components/BizCard';
 import { BookingCard } from '../../components/BookingCard';
 import { Section, type IconName } from '../../components/ui';
 import { businesses, categories, type CategoryId } from '../../lib/data';
-import { isPast, useBooking } from '../../lib/store';
+import { isUpcoming, useBooking } from '../../lib/store';
 import { colors, fonts } from '../../lib/theme';
 import { Image as RNImage } from 'react-native';
 
 export default function Explore() {
   const insets = useSafeAreaInsets();
-  const { bookings, settings } = useBooking();
+  const { bookings, displayName } = useBooking();
   const [q, setQ] = useState('');
   const [cat, setCat] = useState<CategoryId | null>(null);
 
-  const next = bookings
-    .filter((b) => b.status === 'upcoming' && !isPast(b))
-    .sort((a, b) => a.start.localeCompare(b.start))[0];
+  const next = bookings.filter(isUpcoming).sort((a, b) => a.start.localeCompare(b.start))[0];
 
   const list = useMemo(() => {
     const needle = q.trim().toLowerCase();
@@ -52,7 +50,8 @@ export default function Explore() {
             accessibilityLabel="Sable logo"
           />
           <Text style={styles.hello}>
-            {greet}, {settings.name}
+            {greet}
+            {displayName ? `, ${displayName}` : ''}
           </Text>
         </View>
         <Text style={styles.title}>Book your next{'\n'}appointment</Text>

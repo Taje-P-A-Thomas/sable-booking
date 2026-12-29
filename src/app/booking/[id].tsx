@@ -8,6 +8,7 @@ import { byId } from '../../lib/data';
 import { goBack } from '../../lib/nav';
 import { leadLabel, supported as remindersSupported } from '../../lib/reminders';
 import { duration, longDate, timeLabel } from '../../lib/slots';
+import { changeBlocked, CHANGE_CUTOFF_HOURS } from '../../lib/rules';
 import { isPast, paymentLabel, servicesOf, useBooking } from '../../lib/store';
 import { colors, money, shadow, fonts } from '../../lib/theme';
 
@@ -36,18 +37,24 @@ export default function BookingScreen() {
   const start = new Date(bk.start);
   const end = new Date(start.getTime() + bk.minutes * 60000);
   const staff = biz.staff.find((s) => s.id === bk.staffId);
-  const past = isPast(bk);
+  const past = isPast(bk) || bk.status === 'arrived' || bk.status === 'no_show';
   const cancelled = bk.status === 'cancelled';
   const active = !past && !cancelled;
+  const lockedReason = changeBlocked('reschedule', { startMs: start.getTime(), status: bk.status });
   const hoursLeft = (start.getTime() - Date.now()) / 3600000;
   const freeCancel = hoursLeft >= biz.freeCancelHours;
   const owed = bk.total - bk.paid;
 
   const doCancel = async () => {
     setWorking(true);
-    const { refund } = await cancel(bk.id);
-    setWorking(false);
-    say(refund ? `Cancelled. ${money(refund)} refunded to your demo card.` : 'Booking cancelled');
+    try {
+      const { refund } = await cancel(bk.id);
+      say(refund ? `Cancelled. ${money(refund)} refunded to your demo card.` : 'Booking cancelled');
+    } catch (e) {
+      say(e instanceof Error ? e.message : "That didn't cancel. Try again.");
+    } finally {
+      setWorking(false);
+    }
   };
   const askCancel = () => {
     const msg = freeCancel
@@ -133,16 +140,34 @@ export default function BookingScreen() {
               <View
                 style={[
                   styles.status,
-                  { backgroundColor: cancelled ? '#C2413A18' : past ? colors.surface2 : '#2E8B5718' },
+                  {
+                    backgroundColor:
+                      bk.status === 'arrived'
+                        ? colors.successSoft
+                        : cancelled || past
+                          ? colors.surface2
+                          : colors.successSoft,
+                  },
                 ]}
               >
                 <Text
                   style={[
                     styles.statusText,
-                    { color: cancelled ? colors.danger : past ? colors.textDim : colors.success },
+                    {
+                      color:
+                        bk.status === 'arrived' ? colors.success : cancelled || past ? colors.textDim : colors.success,
+                    },
                   ]}
                 >
-                  {cancelled ? 'Cancelled' : past ? 'Completed' : 'Confirmed'}
+                  {cancelled
+                    ? 'Cancelled'
+                    : bk.status === 'arrived'
+                      ? 'Checked in'
+                      : bk.status === 'no_show'
+                        ? 'Missed'
+                        : past
+                          ? 'Completed'
+                          : 'Confirmed'}
                 </Text>
               </View>
             </View>
@@ -230,12 +255,22 @@ export default function BookingScreen() {
               disabled={!!bk.calendarId && Platform.OS !== 'web'}
               loading={working}
             />
-            <Button title="Reschedule" icon="swap-horizontal" variant="ghost" onPress={reschedule} />
-            <Button title="Cancel booking" icon="close-circle-outline" variant="danger" onPress={askCancel} />
+            {lockedReason ? (
+              <View style={styles.locked} accessibilityLiveRegion="polite">
+                <Ionicons name="time-outline" size={18} color={colors.warning} />
+                <Text style={styles.lockedText}>{lockedReason}</Text>
+              </View>
+            ) : (
+              <>
+                <Button title="Reschedule" icon="swap-horizontal" variant="ghost" onPress={reschedule} />
+                <Button title="Cancel booking" icon="close-circle-outline" variant="danger" onPress={askCancel} />
+              </>
+            )}
             <Text style={styles.policy}>
               {freeCancel
                 ? `Free cancellation until ${longDate(new Date(start.getTime() - biz.freeCancelHours * 3600000))}, ${timeLabel(new Date(start.getTime() - biz.freeCancelHours * 3600000))}.`
-                : `Inside the ${biz.freeCancelHours}-hour window, so a cancellation isn't refunded.`}
+                : `Inside the ${biz.freeCancelHours}-hour window, so a cancellation isn't refunded.`}{' '}
+              Changes close {CHANGE_CUTOFF_HOURS} hours before the visit.
             </Text>
             {remindersSupported && bk.reminderIds.length ? (
               <Text style={styles.policy}>
@@ -302,4 +337,6 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
   },
   policy: { color: colors.textMuted, fontSize: 12, textAlign: 'center', lineHeight: 17 },
+  locked: { flexDirection: 'row', gap: 10, backgroundColor: colors.warningSoft, borderRadius: 14, padding: 12 },
+  lockedText: { flex: 1, color: colors.warningText, fontSize: 13, lineHeight: 18, fontWeight: '600' },
 });

@@ -15,16 +15,21 @@ export function BookingCard({ b, highlight, index = 0 }: { b: Booking; highlight
   const staff = biz.staff.find((s) => s.id === b.staffId);
   const past = isPast(b);
   const cancelled = b.status === 'cancelled';
+  const noShow = b.status === 'no_show';
   return (
     <FadeIn index={index}>
       <Pressable
         onPress={() => router.push(`/booking/${b.id}`)}
         style={[styles.card, highlight && { backgroundColor: colors.accent }]}
+        accessibilityRole="button"
+        accessibilityLabel={`${biz.name}, ${relDay(start)} at ${timeLabel(start)}${cancelled ? ', cancelled' : ''}`}
       >
         <BizArt b={biz} height={56} radius={16} iconSize={24} style={{ width: 56 }} />
         <View style={{ flex: 1, gap: 2 }}>
-          <Text style={[styles.when, highlight && { color: '#E9D5F5' }, cancelled && { color: colors.danger }]}>
-            {cancelled ? 'Cancelled · ' : past ? 'Done · ' : ''}
+          <Text
+            style={[styles.when, highlight && { color: '#E9D5F5' }, (cancelled || noShow) && { color: colors.textDim }]}
+          >
+            {cancelled ? 'Cancelled · ' : noShow ? 'Missed · ' : b.status === 'arrived' || past ? 'Done · ' : ''}
             {relDay(start)}, {timeLabel(start)}
           </Text>
           <Text

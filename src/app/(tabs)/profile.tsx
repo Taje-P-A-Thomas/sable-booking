@@ -1,17 +1,21 @@
 import { Ionicons } from '@expo/vector-icons';
+import { router } from 'expo-router';
 import { Alert, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { AccountPrompt, ModeBadge } from '../../components/AccountPrompt';
 import { BizCard } from '../../components/BizCard';
-import { Initials, Section } from '../../components/ui';
+import { Button, Initials, Section } from '../../components/ui';
 import { businesses } from '../../lib/data';
 import { ensurePermission, LEADS, supported } from '../../lib/reminders';
-import { isPast, useBooking } from '../../lib/store';
+import { isVisit, useBooking } from '../../lib/store';
 import { colors, money, shadow, fonts } from '../../lib/theme';
 
 export default function Profile() {
   const insets = useSafeAreaInsets();
-  const { settings, updateSettings, favorites, bookings, reset } = useBooking();
-  const done = bookings.filter((b) => b.status === 'upcoming' && isPast(b));
+  const { settings, updateSettings, favorites, bookings, reset, mode, account, signOut } = useBooking();
+  const done = bookings.filter(isVisit);
+  const live = mode === 'live';
+  const fullName = account ? account.user.name : `${settings.name} Morgan`;
   const spent = done.reduce((a, b) => a + b.total, 0);
   const favs = businesses.filter((b) => favorites.includes(b.id));
 
@@ -38,13 +42,33 @@ export default function Profile() {
       style={{ flex: 1, backgroundColor: colors.bg }}
       contentContainerStyle={{ paddingTop: insets.top + 14, paddingHorizontal: 20, paddingBottom: 120 }}
     >
-      <View style={styles.me}>
-        <Initials name={settings.name + ' Morgan'} color={colors.accent} size={60} />
-        <View style={{ flex: 1 }}>
-          <Text style={styles.name}>{settings.name} Morgan</Text>
-          <Text style={styles.sub}>Member since 2025 · Kingston</Text>
+      {live && !account ? (
+        <AccountPrompt
+          title="Sign in to Sable"
+          text="Keep your bookings in your account, on any phone. Venue owners can sign in to run their day."
+        />
+      ) : (
+        <View style={styles.me}>
+          <Initials name={fullName} color={colors.accent} size={60} />
+          <View style={{ flex: 1 }}>
+            <Text style={styles.name}>{fullName}</Text>
+            <Text style={styles.sub}>
+              {account
+                ? `${account.user.email}${account.user.isDemo ? ' · shared demo' : ''}`
+                : 'Sample profile on this phone · Kingston'}
+            </Text>
+          </View>
         </View>
-      </View>
+      )}
+      <ModeBadge />
+      {account ? (
+        <View style={{ gap: 10, marginTop: 6 }}>
+          {account.user.role === 'owner' ? (
+            <Button title="Open the venue view" icon="storefront-outline" onPress={() => router.push('/venue')} />
+          ) : null}
+          <Button title="Sign out" variant="ghost" icon="log-out-outline" onPress={signOut} />
+        </View>
+      ) : null}
       <View style={styles.stats}>
         <Stat value={String(done.length)} label="Visits" />
         <Stat value={spent >= 10000 ? `J$${(spent / 1000).toFixed(1)}k` : money(spent)} label="Spent" />
@@ -124,10 +148,12 @@ export default function Profile() {
         </Section>
       ) : null}
 
-      <Pressable onPress={askReset} style={styles.reset}>
-        <Ionicons name="refresh" size={18} color={colors.danger} />
-        <Text style={{ color: colors.danger, fontWeight: '700' }}>Reset demo data</Text>
-      </Pressable>
+      {live ? null : (
+        <Pressable onPress={askReset} style={styles.reset} accessibilityRole="button">
+          <Ionicons name="refresh" size={18} color={colors.danger} />
+          <Text style={{ color: colors.danger, fontWeight: '700' }}>Reset the bookings on this phone</Text>
+        </Pressable>
+      )}
     </ScrollView>
   );
 }
@@ -147,7 +173,7 @@ const styles = StyleSheet.create({
   me: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   name: { color: colors.text, fontSize: 24, fontFamily: fonts.serif, fontWeight: '800' },
   sub: { color: colors.textDim, fontSize: 13 },
-  stats: { flexDirection: 'row', gap: 10, marginTop: 18 },
+  stats: { flexDirection: 'row', gap: 10, marginTop: 14 },
   stat: { flex: 1, backgroundColor: colors.surface, borderRadius: 18, padding: 14, ...shadow },
   statValue: { color: colors.text, fontSize: 20, fontFamily: fonts.serif, fontWeight: '800' },
   group: { backgroundColor: colors.surface, borderRadius: 18, ...shadow },

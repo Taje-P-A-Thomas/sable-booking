@@ -4,8 +4,12 @@ import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { CheckoutSummary } from '../components/CheckoutSummary';
+import { METHODS, PAYPAL, payButton } from '../lib/checkoutButton';
+import { FreshSlots } from '../components/FreshSlots';
 import PayPalButtons from '../components/PayPalButtons';
-import { BizArt, Button, IconButton } from '../components/ui';
+import { Button, IconButton } from '../components/ui';
+import { ApiError, type LiveSlot } from '../lib/api';
 import { byId } from '../lib/data';
 import { goBack } from '../lib/nav';
 import { leadLabel } from '../lib/reminders';
@@ -21,25 +25,19 @@ import {
   verifyUrl,
 } from '../lib/paypal';
 import { savePending, usePaypalAvailable } from '../lib/paypalCheckout';
-import { duration, longDate, timeLabel } from '../lib/slots';
-import { servicesOf, totals, useBooking, type PayMethod } from '../lib/store';
+import { longDate, timeLabel } from '../lib/slots';
+import { amountDue } from '../lib/rules';
+import { totals, useBooking, type PayMethod, type PaypalPayment } from '../lib/store';
 import { colors, money, shadow, fonts } from '../lib/theme';
-
-const METHODS: { id: PayMethod; label: string; sub: string; icon: keyof typeof Ionicons.glyphMap }[] = [
-  { id: 'visa', label: 'Visa •••• 4242', sub: 'Demo card', icon: 'card' },
-  { id: 'mc', label: 'Mastercard •••• 5454', sub: 'Demo card', icon: 'card-outline' },
-  { id: 'venue', label: 'Pay at the venue', sub: 'Nothing charged now', icon: 'storefront-outline' },
-];
-const PAYPAL: (typeof METHODS)[number] = {
-  id: 'paypal',
-  label: 'Pay with PayPal (test sandbox)',
-  sub: 'Sandbox test account only · no real money',
-  icon: 'logo-paypal',
-};
 
 export default function Checkout() {
   const insets = useSafeAreaInsets();
-  const { draft, confirm, settings, bookings } = useBooking();
+  const { draft, setDraft, confirm, settings, bookings, mode, account } = useBooking();
+  const live = mode === 'live';
+  const needsAccount = live && !account;
+  const [taken, setTaken] = useState<{ message: string; slots: LiveSlot[] } | null>(null);
+  // A PayPal test payment that went through just as the time was taken: it books the next pick.
+  const [held, setHeld] = useState<PaypalPayment | null>(null);
   const b = draft ? byId(draft.businessId) : undefined;
   const [method, setMethod] = useState<PayMethod>('visa');
   const [full, setFull] = useState(false);
@@ -56,13 +54,28 @@ export default function Checkout() {
   const staff = b.staff.find((s) => s.id === staffId);
   const methods = [...METHODS, ...(paypalOn ? [PAYPAL] : [])].filter((m) => m.id !== 'venue' || b.depositPct === 0);
   const deposit = Math.round((price * b.depositPct) / 100);
-  const due = method === 'venue' ? 0 : b.depositPct === 0 || full ? price : deposit;
+  const due = amountDue({ price, depositPct: b.depositPct, method, payFull: full });
   const later = price - due;
   const payFull = b.depositPct === 0 ? true : full;
   const usd = usdFromJmd(due);
   const payingPaypal = paypalOn && method === 'paypal' && !resched && due > 0;
   // On the web PayPal's own buttons sit in the page, in place of the Pay button.
-  const paypalInPage = payingPaypal && Platform.OS === 'web' && !busy;
+  const paypalInPage = payingPaypal && Platform.OS === 'web' && !busy && !needsAccount && !held;
+
+  /** Shows "just taken" with fresh times, or the error itself. */
+  const failed = (e: unknown, paypal?: PaypalPayment) => {
+    if (e instanceof ApiError && e.code === 'slot_taken') {
+      setTaken({ message: e.message, slots: e.data.slots ?? [] });
+      if (paypal) setHeld(paypal);
+      setError('');
+    } else {
+      setError(e instanceof Error ? e.message : 'Something went wrong. Try again.');
+    }
+  };
+  const pickFresh = (s: LiveSlot) => {
+    setDraft({ ...draft, start: s.start, slotStaff: s.staffIds });
+    setTaken(null);
+  };
 
   const showBooking = (id: string) => {
     if (router.canDismiss()) router.dismissAll();
@@ -70,16 +83,21 @@ export default function Checkout() {
   };
   // Web: PayPal's buttons have captured the payment; the server checks it, then the booking is made.
   const paidWithPaypal = async (orderId: string, paidUsd: number, ref: string) => {
+    let payment: PaypalPayment | undefined;
     setBusy(true);
     setError('');
     try {
       if (paidUsd !== usd) throw new Error('The amount changed while PayPal was open. Nothing was booked.');
-      const check = await checkPayment({ orderId, usd: paidUsd, ref }, { url: verifyUrl(Platform.OS) });
-      if (!check.ok) throw new Error(`PayPal didn't confirm this payment (${check.reason}). Nothing was booked.`);
-      const booking = await confirm('paypal', payFull, { paypal: { orderId, usd: paidUsd, checked: check.checked } });
+      // Signed in to the live server, the server checks the payment with PayPal itself.
+      const check = live ? null : await checkPayment({ orderId, usd: paidUsd, ref }, { url: verifyUrl(Platform.OS) });
+      if (check && !check.ok) {
+        throw new Error(`PayPal didn't confirm this payment (${check.reason}). Nothing was booked.`);
+      }
+      payment = { orderId, usd: paidUsd, checked: check?.checked ?? false, ref };
+      const booking = await confirm('paypal', payFull, { paypal: payment });
       showBooking(booking.id);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Something went wrong. Try again.');
+      failed(e, payment);
       setPaymentRef(newPaymentRef());
       setBusy(false);
     }
@@ -93,6 +111,22 @@ export default function Checkout() {
   };
 
   const pay = async () => {
+    if (needsAccount) {
+      router.push('/account');
+      return;
+    }
+    if (held) {
+      setBusy(true);
+      setError('');
+      try {
+        const booking = await confirm('paypal', payFull, { paypal: held });
+        showBooking(booking.id);
+      } catch (e) {
+        failed(e, held);
+        setBusy(false);
+      }
+      return;
+    }
     if (payingPaypal) {
       openPaypal().catch(() => setError("PayPal didn't open. Try again, or pick a demo card."));
       return;
@@ -100,11 +134,11 @@ export default function Checkout() {
     setBusy(true);
     setError('');
     try {
-      await new Promise((r) => setTimeout(r, resched ? 500 : 1600)); // pretend the payment provider is thinking
+      if (!live) await new Promise((r) => setTimeout(r, resched ? 500 : 1600)); // pretend the payment provider is thinking
       const booking = await confirm(method === 'paypal' ? 'visa' : method, payFull);
       showBooking(booking.id);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Something went wrong. Try again.');
+      failed(e);
       setBusy(false);
     }
   };
@@ -117,33 +151,14 @@ export default function Checkout() {
       </View>
 
       <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: paypalInPage ? 40 + insets.bottom : 160 }}>
-        <View style={styles.card}>
-          <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
-            <BizArt b={b} height={52} radius={14} iconSize={22} style={{ width: 52 }} />
-            <View style={{ flex: 1 }}>
-              <Text style={styles.biz}>{b.name}</Text>
-              <Text style={styles.sub}>{b.address}</Text>
-            </View>
-          </View>
-          <View style={styles.sep} />
-          <Row icon="calendar-outline" text={longDate(start)} />
-          <Row
-            icon="time-outline"
-            text={`${timeLabel(start)} to ${timeLabel(new Date(start.getTime() + minutes * 60000))} · ${duration(minutes)}`}
-          />
-          <Row icon="person-outline" text={`With ${staff?.name || 'any available staff'}`} />
-          <View style={styles.sep} />
-          {servicesOf(b, draft.serviceIds).map((s) => (
-            <View key={s.id} style={styles.line}>
-              <Text style={styles.lineText}>{s.name}</Text>
-              <Text style={styles.lineText}>{money(s.price)}</Text>
-            </View>
-          ))}
-          <View style={[styles.line, { marginTop: 6 }]}>
-            <Text style={styles.total}>Total</Text>
-            <Text style={styles.total}>{money(price)}</Text>
-          </View>
-        </View>
+        <CheckoutSummary
+          b={b}
+          serviceIds={draft.serviceIds}
+          start={start}
+          minutes={minutes}
+          price={price}
+          staffName={staff?.name}
+        />
 
         {resched ? (
           <View style={[styles.note, { marginTop: 16 }]}>
@@ -220,6 +235,26 @@ export default function Checkout() {
             Free cancellation until {b.freeCancelHours} h before.
           </Text>
         </View>
+        <View style={[styles.note, { marginTop: 10 }]}>
+          <Ionicons
+            name={live ? 'cloud-done-outline' : 'phone-portrait-outline'}
+            size={18}
+            color={live ? colors.success : colors.warning}
+          />
+          <Text style={styles.noteText}>
+            {needsAccount
+              ? 'Sign in to book. Bookings are kept in your account so a time can never be double-booked. The demo account takes one tap.'
+              : live
+                ? `Booked live with ${b.name}${account?.user.isDemo ? ' on the shared demo account' : ''}.`
+                : 'Offline: this booking is saved on this phone only.'}
+          </Text>
+        </View>
+        {taken ? <FreshSlots message={taken.message} slots={taken.slots} onPick={pickFresh} /> : null}
+        {held ? (
+          <Text style={styles.heldText}>
+            Your PayPal test payment is kept. Pick a new time, then tap Book this time.
+          </Text>
+        ) : null}
         {error ? (
           <Text style={styles.error} accessibilityLiveRegion="polite">
             {error}
@@ -258,32 +293,10 @@ export default function Checkout() {
           ) : null}
           {!resched && later > 0 ? <Text style={styles.later}>{money(later)} at the venue</Text> : null}
           <Button
-            title={
-              busy
-                ? resched
-                  ? 'Moving…'
-                  : 'Processing…'
-                : resched
-                  ? 'Confirm new time'
-                  : payingPaypal
-                    ? `Pay ${usdText(usd)} with PayPal (test)`
-                    : due
-                      ? `Pay ${money(due)} and book`
-                      : 'Book now'
-            }
-            icon={
-              busy
-                ? undefined
-                : resched
-                  ? 'checkmark-circle-outline'
-                  : payingPaypal
-                    ? 'logo-paypal'
-                    : due
-                      ? 'lock-closed'
-                      : 'checkmark-circle-outline'
-            }
+            {...payButton({ needsAccount, held: !!held, busy, resched: !!resched, payingPaypal, due, usd })}
             onPress={pay}
             loading={busy}
+            disabled={!!taken}
           />
         </View>
       )}
@@ -291,25 +304,10 @@ export default function Checkout() {
   );
 }
 
-function Row({ icon, text }: { icon: keyof typeof Ionicons.glyphMap; text: string }) {
-  return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginVertical: 4 }}>
-      <Ionicons name={icon} size={17} color={colors.accent} />
-      <Text style={{ color: colors.text, fontSize: 15, flex: 1 }}>{text}</Text>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingBottom: 8 },
   headTitle: { color: colors.text, fontSize: 20, fontFamily: fonts.serif, fontWeight: '800' },
-  card: { backgroundColor: colors.surface, borderRadius: 22, padding: 16, ...shadow },
-  biz: { color: colors.text, fontWeight: '800', fontSize: 16 },
   sub: { color: colors.textDim, fontSize: 13 },
-  sep: { height: 1, backgroundColor: colors.border, marginVertical: 12 },
-  line: { flexDirection: 'row', justifyContent: 'space-between', marginVertical: 3 },
-  lineText: { color: colors.textDim, fontSize: 15 },
-  total: { color: colors.text, fontSize: 17, fontWeight: '800' },
   toggle: { flexDirection: 'row', gap: 10, marginTop: 18 },
   toggleBtn: {
     flex: 1,
@@ -355,6 +353,7 @@ const styles = StyleSheet.create({
   note: { flexDirection: 'row', gap: 10, backgroundColor: colors.surface2, borderRadius: 14, padding: 12 },
   noteText: { flex: 1, color: colors.textDim, fontSize: 13, lineHeight: 18 },
   error: { color: colors.danger, marginTop: 12, textAlign: 'center' },
+  heldText: { color: colors.warningText, marginTop: 10, textAlign: 'center', fontWeight: '600' },
   bottom: {
     position: 'absolute',
     left: 0,

@@ -1,7 +1,6 @@
 import { VenueArt } from './VenueArt';
 import { venuePhotos } from '../lib/venuePhotos';
 import { Ionicons } from '@expo/vector-icons';
-import { LinearGradient } from 'expo-linear-gradient';
 import type { ReactNode } from 'react';
 import {
   ActivityIndicator,
@@ -90,21 +89,24 @@ export function Button({
   disabled?: boolean;
   loading?: boolean;
   icon?: IconName;
-  variant?: 'primary' | 'ghost' | 'danger';
+  /** primary: the one main action (plum). soft: a calm second choice. ghost: neutral. danger: destructive only. */
+  variant?: 'primary' | 'soft' | 'ghost' | 'danger';
   style?: StyleProp<ViewStyle>;
 }) {
-  const bg = variant === 'primary' ? colors.accent : 'transparent';
+  const bg = variant === 'primary' ? colors.accent : variant === 'soft' ? colors.accentSoft : 'transparent';
   const fg = variant === 'primary' ? '#fff' : variant === 'danger' ? colors.danger : colors.accent;
   return (
     <Pressable
       onPress={onPress}
       disabled={disabled || loading}
       accessibilityRole="button"
+      accessibilityState={{ disabled: !!(disabled || loading), busy: !!loading }}
       style={({ pressed }) => [
         styles.btn,
         {
           backgroundColor: bg,
-          borderColor: variant === 'primary' ? bg : variant === 'danger' ? '#C2413A55' : colors.border,
+          borderColor:
+            variant === 'primary' || variant === 'soft' ? bg : variant === 'danger' ? '#C2413A55' : colors.border,
         },
         (disabled || loading) && { opacity: 0.45 },
         pressed && { opacity: 0.85 },
@@ -150,6 +152,7 @@ export function IconButton({
     <Pressable
       onPress={onPress}
       accessibilityLabel={label}
+      accessibilityRole="button"
       hitSlop={6}
       style={[styles.iconBtn, { backgroundColor: bg }]}
     >
@@ -173,9 +176,9 @@ const styles = StyleSheet.create({
   btnText: { fontSize: 16, fontWeight: '800' },
   section: { color: colors.text, fontSize: 19, fontWeight: '800' },
   iconBtn: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,

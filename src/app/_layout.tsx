@@ -37,6 +37,8 @@ function Gate() {
         <Stack.Screen name="booking/[id]" />
         <Stack.Screen name="paypal-checkout" />
         <Stack.Screen name="paypal-return" />
+        <Stack.Screen name="account" />
+        <Stack.Screen name="venue" />
       </Stack>
       {toast ? (
         <View pointerEvents="none" style={styles.toastWrap}>

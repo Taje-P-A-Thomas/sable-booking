@@ -1,4 +1,7 @@
 import { Platform } from 'react-native';
+// Colour roles: accent (deep plum) is the one call-to-action colour; green means confirmed or done,
+// amber means waiting or needs attention, red is kept for errors and destructive actions; neutrals
+// (surface2, border, textDim) carry secondary actions. Every text pairing meets WCAG AA (4.5:1).
 export const colors = {
   bg: '#FAF6F1',
   surface: '#FFFFFF',
@@ -13,6 +16,11 @@ export const colors = {
   success: '#297C4E',
   danger: '#C2413A',
   warning: '#B7791F',
+  /** Amber dark enough for text (5.9:1 on white); `warning` is for icons. */
+  warningText: '#8A5A12',
+  warningSoft: '#FBF1DE',
+  successSoft: '#EDF6F0',
+  dangerSoft: '#FCEFED',
 };
 
 export const shadow = {

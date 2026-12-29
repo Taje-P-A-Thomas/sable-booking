@@ -1,56 +1,71 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Redirect, router } from 'expo-router';
-import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, IconButton, Initials } from '../components/ui';
-import { byId } from '../lib/data';
+import { businesses, byId } from '../lib/data';
 import { goBack } from '../lib/nav';
-import { addDays, dayKey, duration, freeSlots, longDate, startOfDay, timeLabel, type Slot } from '../lib/slots';
+import { addDays, dayKey, duration, longDate, startOfDay, timeLabel, type Slot } from '../lib/slots';
 import { servicesOf, totals, useBooking } from '../lib/store';
 import { colors, money, fonts } from '../lib/theme';
+import { useAvailability } from '../lib/useAvailability';
 
 export default function Book() {
   const insets = useSafeAreaInsets();
-  const { draft, setDraft, busyFor, bookings } = useBooking();
+  const { draft, setDraft, busyFor, bookings, mode, account } = useBooking();
   const b = draft ? byId(draft.businessId) : undefined;
   const resched = draft?.rescheduleId ? bookings.find((x) => x.id === draft.rescheduleId) : undefined;
   const days = useMemo(() => Array.from({ length: 21 }, (_, i) => addDays(startOfDay(new Date()), i)), []);
   const [staff, setStaff] = useState<string>(draft?.staffId || 'any');
-  const firstOpen = b
-    ? days.findIndex(
-        (d) =>
-          freeSlots(b, d, totals(b, draft!.serviceIds).minutes, draft!.staffId, busyFor(b.id), draft!.rescheduleId)
-            .length > 0,
-      )
-    : 0;
-  const [dayIdx, setDayIdx] = useState(Math.max(0, firstOpen));
+  const biz = b ?? businesses[0];
+  const { minutes, price } = totals(biz, draft?.serviceIds ?? []);
+  const mine = busyFor(biz.id);
+  const avail = useAvailability({
+    live: mode === 'live' && !!b,
+    token: account?.token ?? null,
+    business: biz,
+    serviceIds: draft?.serviceIds ?? [],
+    minutes,
+    days,
+    mine,
+    ignoreId: draft?.rescheduleId,
+  });
+  const firstDayFor = (id: string, from = 0) => days.findIndex((d, i) => i >= from && avail.slotsFor(d, id).length > 0);
+  const [dayIdx, setDayIdx] = useState(() => Math.max(0, firstDayFor(draft?.staffId || 'any')));
   const [slot, setSlot] = useState<Slot | null>(null);
+  const touched = useRef(false);
+  // Live times can differ from the phone's estimate: open on the first day that really has room.
+  useEffect(() => {
+    if (avail.source !== 'live' || touched.current) return;
+    const i = firstDayFor(staff);
+    if (i >= 0) setDayIdx(i);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [avail.source]);
 
   if (!draft || !b) return <Redirect href="/" />;
-  const { minutes, price } = totals(b, draft.serviceIds);
-  const mine = busyFor(b.id);
   const day = days[dayIdx];
-  const slots = freeSlots(b, day, minutes, staff, mine, draft.rescheduleId);
+  const slots = avail.slotsFor(day, staff);
+  const loading = avail.source === 'loading';
   const groups = [
     { label: 'Morning', items: slots.filter((s) => s.start.getHours() < 12) },
     { label: 'Afternoon', items: slots.filter((s) => s.start.getHours() >= 12 && s.start.getHours() < 17) },
     { label: 'Evening', items: slots.filter((s) => s.start.getHours() >= 17) },
   ].filter((g) => g.items.length);
 
-  const firstDayFor = (id: string, from = 0) =>
-    days.findIndex((d, i) => i >= from && freeSlots(b, d, minutes, id, mine, draft.rescheduleId).length > 0);
   const pickStaff = (id: string) => {
+    touched.current = true;
     setStaff(id);
     setSlot(null);
     // jump ahead when this person has nothing left on the chosen day
-    if (!freeSlots(b, day, minutes, id, mine, draft.rescheduleId).length) {
+    if (!avail.slotsFor(day, id).length) {
       const i = firstDayFor(id, dayIdx);
       if (i >= 0) setDayIdx(i);
     }
   };
   const nextOpen = firstDayFor(staff, dayIdx + 1);
   const pickDay = (i: number) => {
+    touched.current = true;
     setDayIdx(i);
     setSlot(null);
   };
@@ -151,7 +166,25 @@ export default function Book() {
         </ScrollView>
 
         <View style={{ paddingHorizontal: 20, marginTop: 8 }}>
-          {closed ? (
+          {avail.source === 'live' ? (
+            <View style={styles.liveRow} accessibilityLiveRegion="polite">
+              <View style={[styles.dot, { backgroundColor: colors.success }]} />
+              <Text style={styles.liveText}>Live times from {b.name}</Text>
+            </View>
+          ) : avail.source === 'estimate' ? (
+            <Pressable style={styles.liveRow} onPress={avail.reload} accessibilityRole="button">
+              <View style={[styles.dot, { backgroundColor: colors.warning }]} />
+              <Text style={[styles.liveText, { color: colors.warningText }]}>
+                Live times didn't load, so these are estimates. Tap to retry.
+              </Text>
+            </Pressable>
+          ) : null}
+          {loading && !closed ? (
+            <View style={styles.empty}>
+              <ActivityIndicator color={colors.accent} accessibilityLabel="Checking free times" />
+              <Text style={styles.emptyText}>Checking free times…</Text>
+            </View>
+          ) : closed ? (
             <View style={styles.empty}>
               <Ionicons name="moon-outline" size={26} color={colors.textMuted} />
               <Text style={styles.emptyText}>
@@ -164,7 +197,7 @@ export default function Book() {
               <Text style={styles.emptyText}>
                 Fully booked on this day{staff !== 'any' ? ` for ${b.staff.find((x) => x.id === staff)?.name}` : ''}.
               </Text>
-              {nextOpen >= 0 && (
+              {nextOpen >= 0 && !loading && (
                 <Pressable onPress={() => pickDay(nextOpen)} style={styles.jump} accessibilityLabel="Next free day">
                   <Text style={styles.jumpText}>Next free: {longDate(days[nextOpen])}</Text>
                   <Ionicons name="arrow-forward" size={16} color={colors.accent} />
@@ -213,6 +246,7 @@ export default function Book() {
 
 const styles = StyleSheet.create({
   jump: {
+    minHeight: 44,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
@@ -223,6 +257,9 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
   },
   jumpText: { color: colors.accent, fontWeight: '700' },
+  liveRow: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44 },
+  dot: { width: 8, height: 8, borderRadius: 4 },
+  liveText: { flex: 1, color: colors.textDim, fontSize: 13, fontWeight: '600' },
   header: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingBottom: 12 },
   headTitle: { color: colors.text, fontSize: 20, fontFamily: fonts.serif, fontWeight: '800' },
   headSub: { color: colors.textDim, fontSize: 13 },

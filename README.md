@@ -10,10 +10,15 @@ Concept project by **Taje Thomas**. Every business, person and review is made up
 | ![Explore](docs/screenshots/01-explore.png) | ![Business](docs/screenshots/02-business.png) | ![Time](docs/screenshots/03-time.png) | ![Checkout](docs/screenshots/04-checkout.png) | ![Booked](docs/screenshots/06-booked.png) | ![Bookings](docs/screenshots/07-bookings.png) | ![Profile](docs/screenshots/10-profile.png) |
 
 ## Features
+- **Accounts and live bookings (new, Dec 2026):** sign up or sign in with email and password, or tap **Try the demo account**. Bookings are kept in Postgres on the server, so they follow you to any phone and the same time can never be booked twice. If the server can't be reached, the app keeps working on the phone and says *Offline: saved on this phone*.
+- **Real availability from the server:** free times are worked out on the server from each venue's opening hours minus every live booking and blocked time. If someone takes your time while you pay, you get a friendly *just taken* message with that day's fresh times, one tap to switch (a PayPal test payment that already went through is kept for the new time).
+- **Booking rules on the server:** prices and deposits are computed there, never trusted from the app; reschedule and cancel close 2 hours before a visit; refunds follow each venue's free-cancellation window; one account can never see or change another's bookings.
+- **Venue owner view:** tap **Try the venue owner demo** (Halcyon Hair Lounge) to see a day's bookings, mark visits *Arrived* or *No-show* (with undo), and block time off for a break or training so customers can't book it.
+- **Colour that means something:** deep plum is the one main action colour; green means confirmed or checked in, amber means waiting or needs attention, red is only for errors and destructive actions. Every text colour pairing meets WCAG AA (4.5:1).
 - **Maps:** every place shows its spot on a free OpenStreetMap map, with a Directions button that opens Google Maps; price levels ($ to $$$) shown per place.
 - **Design:** Editorial style with serif headings and a new arch logo. New app icon, splash screen and web icon to match (Dec 2026).
 - **Motion:** screens slide in, lists and cards ease in one after another, and buttons spring under your finger. Picking a staff member with nothing left that day jumps to their next free day.
-- **Accessibility:** every text colour meets WCAG AA contrast, every input, switch and photo has a label a screen reader can read, tap targets are at least 32 points, and no text is smaller than 11 points. Checked with axe-core during development.
+- **Accessibility:** every text colour meets WCAG AA contrast, every input, switch and photo has a label a screen reader can read, tap targets are at least 32 points (44 on buttons, icon buttons and every new control), and no text is smaller than 11 points. Checked with axe-core during development.
 - **Explore**: search by service, place or area, category chips, "next up" appointment, top-rated carousel, and a live "next free slot" badge on every card
 - **Business pages**: services with durations and prices (pick several), team, reviews, opening hours, deposit and cancellation policy, favourites
 - **Real availability logic**: 15-minute start times that fit the whole visit before closing, skip closed days, avoid other customers' bookings and your own, per stylist or "Anyone"
@@ -21,7 +26,7 @@ Concept project by **Taje Thomas**. Every business, person and review is made up
 - **Reminders**: local notifications 1 day, 2 hours or 30 minutes before (your choice), cancelled or moved automatically when the booking changes
 - **Calendar**: add to the phone calendar (expo-calendar) or download an .ics file on the web; optional auto-add for every new booking
 - **Manage bookings**: month calendar with dots, upcoming and past lists, reschedule into a new free slot, cancel with the refund rules applied, book again
-- Light theme, haptics, safe areas, deep-link-safe back navigation, everything saved on the device
+- Light theme, haptics, safe areas, deep-link-safe back navigation; reminders and calendar events stay on the phone
 
 ## Pay with PayPal (test sandbox)
 
@@ -42,6 +47,66 @@ Review and pay can also offer **Pay with PayPal (test sandbox)** for the deposit
 See `.env.example`. After changing a variable on Vercel, redeploy so the web build picks it up.
 
 **To test it:** at [developer.paypal.com](https://developer.paypal.com) open **Testing Tools > Sandbox Accounts**, use the sandbox **Personal** (buyer) account's email and password (or create one), and pay with that on the PayPal screen. Never use a real PayPal account.
+
+## Full stack: how it fits together
+
+```
+ Sable app (Expo: Android, iPhone, web)
+   │  src/lib/api.ts · HTTPS + JSON · session as "Authorization: Bearer <token>" · 12 s timeouts
+   │  web calls its own site; phones call https://sable-booking.vercel.app
+   ▼
+ Vercel functions (api/*.ts, next to the static web export)
+   auth · catalog · availability · bookings · venue · paypal-config · paypal-verify
+   │  server/*.ts: accounts, availability, booking rules, venue tools (shared rules in src/lib/rules.ts)
+   ▼
+ Postgres (Neon, DATABASE_URL) · tables created and the catalogue seeded on first use
+```
+
+If `DATABASE_URL` isn't set or the server can't be reached, the functions answer **503** and the app falls back to on-device mode (the original behaviour, sample data in AsyncStorage).
+
+### Data model
+| Table | What it holds |
+|---|---|
+| `businesses`, `services`, `staff`, `opening_hours` | The venue catalogue, seeded from `src/lib/data.ts` (re-seeded when `SEED_VERSION` changes) |
+| `users` | Email, name, scrypt password hash with its own salt, `role` (`customer` or `owner`), `venue_id` for owners, `is_demo` |
+| `sessions` | SHA-256 hash of each session token (the token itself is never stored), 30-day expiry |
+| `auth_attempts` | Hashed IP and time of each sign-in, for the limit of 10 tries per 10 minutes |
+| `bookings` | Customer bookings, sample bookings from made-up customers, and blocked time (`kind`), with start/end, staff, price, paid, PayPal order (unique), `status` (`booked`, `cancelled`, `arrived`, `no_show`) |
+| `seeded_days` | Which venue days already have their sample bookings |
+| `app_meta` | Seed version |
+
+Double-booking is stopped twice: every booking write takes a per-venue transaction lock and re-checks the time, and Postgres itself refuses overlapping live bookings for the same person (`EXCLUDE USING gist` with `btree_gist`).
+
+### API
+| Route | What it does |
+|---|---|
+| `GET /api/auth` | The signed-in account (or `null`) |
+| `POST /api/auth` | `{ action: 'signup' \| 'signin' \| 'demo' \| 'signout' }`; `demo` takes `as: 'customer' \| 'owner'` |
+| `GET /api/catalog` | Venues with services, staff and hours (also the app's "is the server up?" check) |
+| `GET /api/availability?business=&services=a,b&from=YYYY-MM-DD&days=21&ignore=` | Free start times per day, with who is free |
+| `GET /api/bookings?limit=&before=` | This account's bookings, newest first, in pages |
+| `POST /api/bookings` | Book: `{ businessId, serviceIds, staffId, start, method, payFull, paypal? }`; 409 `slot_taken` comes with fresh `slots` |
+| `PATCH /api/bookings?id=` | `{ action: 'reschedule', start, staffId }` or `{ action: 'cancel' }` |
+| `GET /api/venue?day=` | Owners: the day's bookings and blocks with totals |
+| `POST /api/venue` | Owners: `mark` (arrived, no-show, undo), `block`, `unblock` |
+| `GET /api/paypal-config`, `POST /api/paypal-verify` | PayPal sandbox switch and payment check (below) |
+
+### Demo accounts
+- **Demo customer** (Alex Morgan): shared by every visitor; its bookings go back to a small sample history every 6 hours, and it keeps at most 12 upcoming bookings.
+- **Venue owner demo** (Halcyon Hair Lounge): sees and runs that venue's day; it can hold at most 8 upcoming blocks.
+
+### Run the server locally
+```bash
+npm install
+# a local Postgres, e.g. postgres://postgres:pg@localhost:5432/sable
+DATABASE_URL=postgres://postgres:pg@localhost:5432/sable npx vercel dev
+```
+Without Vercel's CLI the app still runs (`npx expo start --web`) in on-device mode.
+
+| Variable | Where | What it does |
+|---|---|---|
+| `DATABASE_URL` | Vercel (server only) | Postgres connection string. TLS is used for anything but localhost. Unset means on-device mode. |
+| `TEST_DATABASE_URL` | local / CI | A throwaway database for `npm test` (the server tests wipe it). Unset means those tests are skipped. |
 
 ## How booking works
 ```
@@ -68,7 +133,8 @@ Business ──► pick services (total minutes and price)
 |---|---|
 | App | React Native 0.88, Expo SDK 58, TypeScript (strict) |
 | Navigation | Expo Router (tabs, business stack, booking flow, receipt) |
-| State | React context store persisted with AsyncStorage |
+| State | React context store: server bookings for the signed-in account, AsyncStorage on the phone when offline |
+| Server | Vercel functions (TypeScript), `pg` with a small pool, Postgres on Neon, scrypt passwords, hashed session tokens |
 | Native APIs | expo-notifications (scheduled local reminders, Android channel), expo-calendar, expo-haptics, expo-linear-gradient |
 | Builds | GitHub Actions APK workflow, EAS profiles, static web export |
 
@@ -77,7 +143,11 @@ Business ──► pick services (total minutes and price)
 src/
   app/          (tabs)/index · bookings · profile · business/[id] · book · checkout · booking/[id]
   components/   BizCard, BookingCard, ui (buttons, stars, avatars, gradient art)
-  lib/          data.ts (sample places), slots.ts (availability), store.tsx, reminders.ts, calendar.ts
+  lib/          data.ts (sample places), slots.ts (on-device availability), rules.ts (rules shared with the server),
+                api.ts (server client), store.tsx, useAvailability.ts, reminders.ts, calendar.ts
+api/            Vercel functions: auth, catalog, availability, bookings, venue, paypal-config, paypal-verify
+server/         db.ts, schema.ts, auth.ts, catalog.ts, availability.ts, bookings.ts, demo.ts, venue.ts, http.ts
+tests/          node:test suites; server.test.mjs runs against Postgres when TEST_DATABASE_URL is set
 ```
 
 ## Run it
@@ -139,7 +209,8 @@ eas build -p ios --profile preview
 
 ## Checks
 `npm test` runs the unit tests, `npm run lint` and `npm run format:check` run ESLint and Prettier, and `npm run typecheck` runs TypeScript.
-GitHub Actions runs all four on every push to main (the CI badge above).
+With `TEST_DATABASE_URL` set, `npm test` also runs the server tests against a real Postgres: sign-up and sign-in, hashed passwords and tokens, the sign-in limit, server-side prices, the double-booking guard (including two people racing for one time), ownership, the 2-hour rule, refunds, PayPal reuse, and the venue view.
+GitHub Actions runs all four on every push to main, with a Postgres 16 service for the server tests (the CI badge above).
 
 ## Licence
 
