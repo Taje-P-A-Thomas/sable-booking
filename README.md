@@ -5,6 +5,22 @@
 Find a salon, barber, spa or clinic, pick services and a stylist, choose a free time, pay a deposit and get reminders, all in one React Native codebase for **Android, iPhone and web**.
 Concept project by **Taje Thomas**. Every business, person and review is made up, and checkout is simulated: no card details are collected and no money moves (the optional PayPal payment runs on PayPal's test sandbox only).
 
+## Screenshots
+
+From the live web version, December 2026.
+
+| Home | Venue page |
+|---|---|
+| ![Explore: search, categories and next free times from the server](docs/screenshots/home.jpg) | ![Venue page with services, prices and the booking bar](docs/screenshots/business.jpg) |
+| Explore: search, categories and next free times from the server | Venue page with services, prices and the booking bar |
+
+| Venue owner view | Sign in |
+|---|---|
+| ![Venue owner view (demo): today's bookings with Arrived and No-show](docs/screenshots/venue-view.jpg) | ![Account: one-tap demo customer, sign in, or the venue owner demo](docs/screenshots/sign-in.jpg) |
+| Venue owner view (demo): today's bookings with Arrived and No-show | Account: one-tap demo customer, sign in, or the venue owner demo |
+
+On a phone:
+
 | Explore | Business | Pick a time | Checkout | Booked | Bookings | Profile |
 |---|---|---|---|---|---|---|
 | ![Explore](docs/screenshots/01-explore.png) | ![Business](docs/screenshots/02-business.png) | ![Time](docs/screenshots/03-time.png) | ![Checkout](docs/screenshots/04-checkout.png) | ![Booked](docs/screenshots/06-booked.png) | ![Bookings](docs/screenshots/07-bookings.png) | ![Profile](docs/screenshots/10-profile.png) |
