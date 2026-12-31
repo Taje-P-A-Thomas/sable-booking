@@ -360,7 +360,14 @@ describe('booking server', { skip }, () => {
       const dayView = await call(api.venue.GET, { token: owner.token, path: `/api/venue?day=${day}` });
       assert.equal(dayView.status, 200);
       assert.ok(dayView.body.items.some((i) => i.kind === 'block' && i.note === 'Training'));
-      assert.ok(dayView.body.items.some((i) => i.kind === 'sample'));
+      const samples = dayView.body.items.filter((i) => i.kind === 'sample');
+      assert.ok(samples.length);
+      // Sample visits stand for real services, so the day's expected takings add up.
+      for (const i of samples) {
+        assert.equal(i.serviceIds.length, 1);
+        assert.ok(i.total > 0, JSON.stringify(i));
+      }
+      assert.ok(dayView.body.summary.expected > 0);
       const early = dayView.body.items.find((i) => i.kind !== 'block');
       const tooSoon = await call(api.venue.POST, {
         method: 'POST',
@@ -374,6 +381,26 @@ describe('booking server', { skip }, () => {
         body: { action: 'unblock', id: block.body.id },
       });
       assert.equal(un.status, 200);
+    });
+
+    it('prices sample visits that were saved before samples had a service', async () => {
+      const owner = (await call(api.auth.POST, { method: 'POST', body: { action: 'demo', as: 'owner' } })).body;
+      const day = new Date(Date.now() + 9 * 86400000).toISOString().slice(0, 10);
+      // 03:00 in Kingston: outside opening hours, so it can't clash with a booking.
+      const start = new Date(`${day}T08:00:00Z`);
+      const c = new pg.Client({ connectionString: TEST_URL });
+      await c.connect();
+      await c.query(
+        `INSERT INTO bookings (id, ref, business_id, staff_id, kind, customer_name, start_at, end_at, minutes)
+         VALUES ('s-old', 'SMP-OLD1', 'halcyon', 'tash', 'sample', 'Tia R.', $1, $2, 30)`,
+        [start, new Date(start.getTime() + 1800000)],
+      );
+      await c.end();
+      const r = await call(api.venue.GET, { token: owner.token, path: `/api/venue?day=${day}` });
+      assert.equal(r.status, 200, JSON.stringify(r.body));
+      const old = r.body.items.find((i) => i.id === 's-old');
+      assert.deepEqual(old.serviceIds, ['trim']);
+      assert.equal(old.total, 2500);
     });
 
     it('marks a visit that has started as arrived, no-show, or back to booked', async () => {

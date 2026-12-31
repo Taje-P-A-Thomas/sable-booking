@@ -65,7 +65,9 @@ export function BizArt({
         <Image
           source={photo}
           resizeMode="cover"
-          style={StyleSheet.absoluteFill}
+          // The explicit 100% matters on the web: a bundled image otherwise keeps its own 800px width
+          // there, leaving the rest of a wide card or banner in plain brand colour.
+          style={[StyleSheet.absoluteFill, styles.photoFill]}
           accessibilityLabel={`Photo of ${b.name}`}
         />
       ) : (
@@ -162,6 +164,7 @@ export function IconButton({
 }
 
 const styles = StyleSheet.create({
+  photoFill: { width: '100%', height: '100%' },
   blob: { position: 'absolute', backgroundColor: 'rgba(255,255,255,0.12)' },
   btn: {
     flexDirection: 'row',

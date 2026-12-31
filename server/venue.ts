@@ -3,7 +3,7 @@
 import { randomBytes } from 'node:crypto';
 import type pg from 'pg';
 import type { User } from './auth';
-import { busySpans, ensureSamples } from './availability';
+import { backfillSamplePrices, busySpans, ensureSamples } from './availability';
 import { lockVenue } from './bookings';
 import { loadVenue, type Venue } from './catalog';
 import type { Db } from './db';
@@ -43,6 +43,7 @@ export async function venueDay(c: pg.PoolClient, user: User, rawDay: unknown, no
   const v = await loadVenue(c, ownerVenueId(user));
   const day = isDayKey(rawDay) ? rawDay : venueDayKey(now, v.utcOffsetMin);
   await ensureSamples(c, v, [day], now);
+  await backfillSamplePrices(c, v.id);
   const from = venueDayStart(day, v.utcOffsetMin);
   const { rows } = await c.query<DayRow>(
     `SELECT id, ref, kind, staff_id, customer_name, service_ids, start_at, minutes, total, paid, status, note
