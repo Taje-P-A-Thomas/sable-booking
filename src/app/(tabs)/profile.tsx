@@ -134,7 +134,8 @@ export default function Profile() {
           ))}
         </View>
         <Text style={styles.footnote}>
-          Sable is a concept app. Checkout is simulated and never asks for real card details.
+          Sable is a concept app. Designed and Developed by Tajé Pierre André Thomas. Checkout is simulated and never
+          asks for real card details.
         </Text>
       </Section>
 

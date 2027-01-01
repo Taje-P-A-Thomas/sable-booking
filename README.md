@@ -3,7 +3,7 @@
 ![CI](https://github.com/Taje-P-A-Thomas/sable-booking/actions/workflows/ci.yml/badge.svg)
 
 Find a salon, barber, spa or clinic, pick services and a stylist, choose a free time, pay a deposit and get reminders, all in one React Native codebase for **Android, iPhone and web**.
-Concept project by **Taje Thomas**. Every business, person and review is made up, and checkout is simulated: no card details are collected and no money moves (the optional PayPal payment runs on PayPal's test sandbox only).
+Concept project. Designed and Developed by Tajé Pierre André Thomas. Every business, person and review is made up, and checkout is simulated: no card details are collected and no money moves (the optional PayPal payment runs on PayPal's test sandbox only).
 
 ## Screenshots
 
